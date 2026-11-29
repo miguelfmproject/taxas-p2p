@@ -750,3 +750,310 @@ def obter_ultima_cotacao(conversation_id):
         "reference_quote_id": resultado[8]
     }
     
+
+# ============================================================
+# OPERAÇÕES
+# ============================================================
+
+def criar_operacao(conversation_id):
+    """
+    Cria uma nova operação de remessa.
+    """
+
+    sql = """
+        INSERT INTO operations (
+            conversation_id
+        )
+        VALUES (%s)
+        RETURNING id;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(sql, (conversation_id,))
+            resultado = cursor.fetchone()
+
+    return resultado[0]
+
+
+def vincular_cotacao_operacao(operation_id, quote_id):
+    """
+    Vincula uma cotação a uma operação.
+
+    Verifica se ambas pertencem à mesma conversa.
+    Impede duplicidade.
+    """
+
+    sql = """
+        INSERT INTO operation_quotes (
+            operation_id,
+            quote_id
+        )
+        SELECT
+            o.id,
+            q.id
+        FROM operations o
+        INNER JOIN quotes q
+            ON q.conversation_id = o.conversation_id
+        WHERE
+            o.id = %s
+            AND q.id = %s
+
+        ON CONFLICT (operation_id, quote_id)
+        DO UPDATE SET
+            operation_id = EXCLUDED.operation_id
+
+        RETURNING id;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(
+                sql,
+                (
+                    operation_id,
+                    quote_id
+                )
+            )
+
+            resultado = cursor.fetchone()
+
+    if not resultado:
+        raise ValueError(
+            "Operação ou cotação inexistente, "
+            "ou pertencente a conversas diferentes."
+        )
+
+    return resultado[0]
+
+
+def criar_operacao_com_cotacao(
+    conversation_id,
+    quote_id
+):
+    """
+    Cria uma operação e vincula a cotação.
+
+    Se já existir uma operação criada para essa cotação,
+    reutiliza a operação existente.
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+
+            cursor.execute(
+                """
+                SELECT id
+                FROM conversations
+                WHERE id = %s
+                FOR UPDATE;
+                """,
+                (conversation_id,)
+            )
+
+            conversa = cursor.fetchone()
+
+            if not conversa:
+                raise ValueError("Conversa não encontrada.")
+
+            cursor.execute(
+                """
+                SELECT id
+                FROM quotes
+                WHERE
+                    id = %s
+                    AND conversation_id = %s
+                    AND quote_kind = 'customer';
+                """,
+                (
+                    quote_id,
+                    conversation_id
+                )
+            )
+
+            cotacao = cursor.fetchone()
+
+            if not cotacao:
+                raise ValueError(
+                    "Cotação inexistente, não é uma cotação "
+                    "normal ou pertence a outra conversa."
+                )
+
+            cursor.execute(
+                """
+                SELECT
+                    o.id,
+                    oq.id
+                FROM operations o
+                INNER JOIN operation_quotes oq
+                    ON oq.operation_id = o.id
+                WHERE
+                    o.conversation_id = %s
+                    AND oq.quote_id = %s
+                    AND o.status = 'created'
+                ORDER BY o.id DESC
+                LIMIT 1;
+                """,
+                (
+                    conversation_id,
+                    quote_id
+                )
+            )
+
+            existente = cursor.fetchone()
+
+            if existente:
+                return existente[0], existente[1]
+
+            cursor.execute(
+                """
+                INSERT INTO operations (
+                    conversation_id
+                )
+                VALUES (%s)
+                RETURNING id;
+                """,
+                (conversation_id,)
+            )
+
+            operation_id = cursor.fetchone()[0]
+
+            cursor.execute(
+                """
+                INSERT INTO operation_quotes (
+                    operation_id,
+                    quote_id
+                )
+                VALUES (%s, %s)
+                RETURNING id;
+                """,
+                (
+                    operation_id,
+                    quote_id
+                )
+            )
+
+            vinculo_id = cursor.fetchone()[0]
+
+    return operation_id, vinculo_id
+
+
+def atualizar_status_operacao(
+    operation_id,
+    status,
+    cancel_reason=None
+):
+    """
+    Atualiza o status de uma operação.
+
+    Para cancelamento, exige justificativa.
+    """
+
+    status_validos = (
+        "created",
+        "awaiting_payment",
+        "proof_received",
+        "payment_verification",
+        "payment_received",
+        "awaiting_payout",
+        "payout_sent",
+        "completed",
+        "cancelled"
+    )
+
+    if status not in status_validos:
+        raise ValueError("Status de operação inválido.")
+
+    if status == "cancelled":
+        if not cancel_reason or not cancel_reason.strip():
+            raise ValueError(
+                "É obrigatório informar o motivo do cancelamento."
+            )
+
+    sql = """
+        UPDATE operations
+        SET
+            status = %s,
+
+            cancel_reason = CASE
+                WHEN %s = 'cancelled' THEN %s
+                ELSE cancel_reason
+            END,
+
+            cancelled_at = CASE
+                WHEN %s = 'cancelled' THEN NOW()
+                ELSE cancelled_at
+            END,
+
+            completed_at = CASE
+                WHEN %s = 'completed' THEN NOW()
+                ELSE completed_at
+            END,
+
+            updated_at = NOW()
+
+        WHERE id = %s
+
+        RETURNING id;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(
+                sql,
+                (
+                    status,
+                    status,
+                    cancel_reason,
+                    status,
+                    status,
+                    operation_id
+                )
+            )
+
+            resultado = cursor.fetchone()
+
+    if not resultado:
+        raise ValueError("Operação não encontrada.")
+
+    return resultado[0]
+
+
+def obter_operacao(operation_id):
+    """
+    Recupera os dados de uma operação.
+    """
+
+    sql = """
+        SELECT
+            id,
+            conversation_id,
+            status,
+            cancel_reason,
+            completed_at,
+            cancelled_at,
+            created_at,
+            updated_at
+        FROM operations
+        WHERE id = %s;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(sql, (operation_id,))
+            resultado = cursor.fetchone()
+
+    if not resultado:
+        return None
+
+    return {
+        "id": resultado[0],
+        "conversation_id": resultado[1],
+        "status": resultado[2],
+        "cancel_reason": resultado[3],
+        "completed_at": resultado[4],
+        "cancelled_at": resultado[5],
+        "created_at": resultado[6],
+        "updated_at": resultado[7]
+    }
+    
