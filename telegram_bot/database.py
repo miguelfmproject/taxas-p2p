@@ -1607,15 +1607,59 @@ def obter_historico_operacao(operation_id):
 
     conversation_id = operacao["conversation_id"]
 
-    mensagens = listar_mensagens_conversa(
-        conversation_id,
-        limite=500
-    )
+
+    sql_mensagens = """
+        SELECT
+            id,
+            telegram_message_id,
+            direction,
+            message_type,
+            content,
+            file_id,
+            sender_type,
+            sender_telegram_user_id,
+            file_unique_id,
+            file_name,
+            mime_type,
+            file_size,
+            operation_id,
+            payment_record_id,
+            created_at
+        FROM messages
+        WHERE
+            conversation_id = %s
+            AND operation_id = %s
+        ORDER BY created_at ASC, id ASC;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(
+                sql_mensagens,
+                (conversation_id, operation_id)
+            )
+
+            resultados_mensagens = cursor.fetchall()
 
     mensagens_operacao = [
-        mensagem
-        for mensagem in mensagens
-        if mensagem["operation_id"] == operation_id
+        {
+            "id": r[0],
+            "telegram_message_id": r[1],
+            "direction": r[2],
+            "message_type": r[3],
+            "content": r[4],
+            "file_id": r[5],
+            "sender_type": r[6],
+            "sender_telegram_user_id": r[7],
+            "file_unique_id": r[8],
+            "file_name": r[9],
+            "mime_type": r[10],
+            "file_size": r[11],
+            "operation_id": r[12],
+            "payment_record_id": r[13],
+            "created_at": r[14]
+        }
+        for r in resultados_mensagens
     ]
 
     return {
