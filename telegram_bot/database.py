@@ -271,10 +271,7 @@ def atualizar_status_conversa(
             status = %s,
 
             manual_started_at = CASE
-                WHEN %s = 'manual' THEN COALESCE(
-                    manual_started_at,
-                    NOW()
-                )
+                WHEN %s = 'manual' AND status <> 'manual' THEN NOW()
                 ELSE manual_started_at
             END,
 
