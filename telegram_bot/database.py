@@ -373,6 +373,26 @@ def salvar_mensagem(
 
                 operacao_recebimento = recebimento[0]
 
+                cursor.execute(
+                    """
+                    SELECT id
+                    FROM operations
+                    WHERE
+                        id = %s
+                        AND conversation_id = %s;
+                    """,
+                    (
+                        operacao_recebimento,
+                        conversation_id
+                    )
+                )
+
+                if not cursor.fetchone():
+                    raise ValueError(
+                        "O recebimento não pertence "
+                        "à conversa informada."
+                    )
+
                 if (
                     operation_id is not None
                     and operation_id != operacao_recebimento
