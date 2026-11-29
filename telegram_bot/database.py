@@ -1190,7 +1190,13 @@ def atualizar_recebimento(
             if not recebimento:
                 raise ValueError("Recebimento não encontrado.")
 
-            operation_id, conversation_id = recebimento
+            operation_id, conversation_id, status_atual = recebimento
+
+            if status_atual == "confirmed":
+                raise ValueError(
+                    "Este recebimento já foi confirmado. "
+                    "Não é permitido alterar seus dados."
+                )
 
             cursor.execute(
                 """
