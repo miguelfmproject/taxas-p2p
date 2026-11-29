@@ -1057,3 +1057,578 @@ def obter_operacao(operation_id):
         "updated_at": resultado[7]
     }
     
+
+# ============================================================
+# RECEBIMENTOS
+# ============================================================
+
+def criar_recebimento(
+    operation_id,
+    reference_type=None,
+    reference_text=None
+):
+    """
+    Cria um registro de recebimento.
+
+    É utilizado quando chega um comprovante ou uma
+    referência textual do cliente.
+
+    O valor e a cotação podem ficar vazios inicialmente,
+    pois serão preenchidos por Miguel no painel.
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+
+            cursor.execute(
+                """
+                SELECT id
+                FROM operations
+                WHERE id = %s;
+                """,
+                (operation_id,)
+            )
+
+            if not cursor.fetchone():
+                raise ValueError("Operação não encontrada.")
+
+            cursor.execute(
+                """
+                INSERT INTO payment_records (
+                    operation_id,
+                    reference_type,
+                    reference_text,
+                    status
+                )
+                VALUES (%s, %s, %s, 'reported')
+                RETURNING id;
+                """,
+                (
+                    operation_id,
+                    reference_type,
+                    reference_text
+                )
+            )
+
+            resultado = cursor.fetchone()
+
+    return resultado[0]
+
+
+def atualizar_recebimento(
+    payment_record_id,
+    amount_received,
+    currency,
+    quote_id,
+    calculation_snapshot,
+    reference_type=None,
+    reference_text=None,
+    notes=None
+):
+    """
+    Registra os dados analisados por Miguel.
+
+    amount_received:
+        Valor digitado por Miguel.
+
+    quote_id:
+        Cotação usada como referência das taxas.
+
+    calculation_snapshot:
+        Resultado calculado com o valor recebido
+        e as taxas da cotação escolhida.
+    """
+
+    if amount_received is None or amount_received <= 0:
+        raise ValueError("O valor recebido deve ser maior que zero.")
+
+    if not currency:
+        raise ValueError("A moeda recebida deve ser informada.")
+
+    if not calculation_snapshot:
+        raise ValueError("O resultado do cálculo deve ser informado.")
+
+    snapshot_json = converter_jsonb(calculation_snapshot)
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+
+            cursor.execute(
+                """
+                SELECT
+                    p.operation_id,
+                    o.conversation_id
+                FROM payment_records p
+                INNER JOIN operations o
+                    ON o.id = p.operation_id
+                WHERE p.id = %s;
+                """,
+                (payment_record_id,)
+            )
+
+            recebimento = cursor.fetchone()
+
+            if not recebimento:
+                raise ValueError("Recebimento não encontrado.")
+
+            operation_id, conversation_id = recebimento
+
+            cursor.execute(
+                """
+                SELECT id
+                FROM quotes
+                WHERE
+                    id = %s
+                    AND conversation_id = %s;
+                """,
+                (
+                    quote_id,
+                    conversation_id
+                )
+            )
+
+            if not cursor.fetchone():
+                raise ValueError(
+                    "A cotação escolhida não pertence "
+                    "à conversa dessa operação."
+                )
+
+            cursor.execute(
+                """
+                UPDATE payment_records
+                SET
+                    amount_received = %s,
+                    currency = %s,
+                    quote_id = %s,
+                    calculation_snapshot = %s,
+                    reference_type = COALESCE(%s, reference_type),
+                    reference_text = COALESCE(%s, reference_text),
+                    notes = COALESCE(%s, notes),
+                    status = 'under_review',
+                    updated_at = NOW()
+                WHERE id = %s
+                RETURNING id;
+                """,
+                (
+                    amount_received,
+                    currency,
+                    quote_id,
+                    snapshot_json,
+                    reference_type,
+                    reference_text,
+                    notes,
+                    payment_record_id
+                )
+            )
+
+            resultado = cursor.fetchone()
+
+    return resultado[0]
+
+
+def vincular_recotacao_recebimento(
+    payment_record_id,
+    recalculated_quote_id
+):
+    """
+    Vincula a nova cotação administrativa ao recebimento.
+
+    A nova cotação deve pertencer à mesma conversa
+    e ter o tipo admin_recalculation.
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+
+            cursor.execute(
+                """
+                SELECT
+                    o.conversation_id
+                FROM payment_records p
+                INNER JOIN operations o
+                    ON o.id = p.operation_id
+                WHERE p.id = %s;
+                """,
+                (payment_record_id,)
+            )
+
+            recebimento = cursor.fetchone()
+
+            if not recebimento:
+                raise ValueError("Recebimento não encontrado.")
+
+            conversation_id = recebimento[0]
+
+            cursor.execute(
+                """
+                SELECT id
+                FROM quotes
+                WHERE
+                    id = %s
+                    AND conversation_id = %s
+                    AND quote_kind = 'admin_recalculation';
+                """,
+                (
+                    recalculated_quote_id,
+                    conversation_id
+                )
+            )
+
+            if not cursor.fetchone():
+                raise ValueError(
+                    "A cotação recalculada não pertence "
+                    "à conversa ou não é um recálculo administrativo."
+                )
+
+            cursor.execute(
+                """
+                UPDATE payment_records
+                SET
+                    recalculated_quote_id = %s,
+                    updated_at = NOW()
+                WHERE id = %s
+                RETURNING id;
+                """,
+                (
+                    recalculated_quote_id,
+                    payment_record_id
+                )
+            )
+
+            resultado = cursor.fetchone()
+
+    return resultado[0]
+
+
+def confirmar_recebimento(
+    payment_record_id,
+    confirmed_by
+):
+    """
+    Confirma manualmente um recebimento.
+
+    A confirmação exige:
+    - Valor recebido.
+    - Moeda.
+    - Cotação de referência.
+    - Resultado do cálculo.
+    - Identificação do administrador.
+    """
+
+    if not confirmed_by:
+        raise ValueError(
+            "É necessário identificar o administrador."
+        )
+
+    sql = """
+        UPDATE payment_records
+        SET
+            status = 'confirmed',
+            confirmed_by = %s,
+            confirmed_at = NOW(),
+            updated_at = NOW()
+
+        WHERE
+            id = %s
+            AND amount_received IS NOT NULL
+            AND currency IS NOT NULL
+            AND quote_id IS NOT NULL
+            AND calculation_snapshot IS NOT NULL
+
+        RETURNING id;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(
+                sql,
+                (
+                    confirmed_by,
+                    payment_record_id
+                )
+            )
+
+            resultado = cursor.fetchone()
+
+    if not resultado:
+        raise ValueError(
+            "Não foi possível confirmar o recebimento. "
+            "Verifique se todos os dados foram preenchidos."
+        )
+
+    return resultado[0]
+
+
+def obter_recebimento(payment_record_id):
+    """
+    Recupera um recebimento específico.
+    """
+
+    sql = """
+        SELECT
+            id,
+            operation_id,
+            quote_id,
+            amount_received,
+            currency,
+            reference_type,
+            reference_text,
+            status,
+            calculation_snapshot,
+            recalculated_quote_id,
+            confirmed_by,
+            confirmed_at,
+            notes,
+            created_at,
+            updated_at
+        FROM payment_records
+        WHERE id = %s;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(sql, (payment_record_id,))
+            resultado = cursor.fetchone()
+
+    if not resultado:
+        return None
+
+    return {
+        "id": resultado[0],
+        "operation_id": resultado[1],
+        "quote_id": resultado[2],
+        "amount_received": resultado[3],
+        "currency": resultado[4],
+        "reference_type": resultado[5],
+        "reference_text": resultado[6],
+        "status": resultado[7],
+        "calculation_snapshot": resultado[8],
+        "recalculated_quote_id": resultado[9],
+        "confirmed_by": resultado[10],
+        "confirmed_at": resultado[11],
+        "notes": resultado[12],
+        "created_at": resultado[13],
+        "updated_at": resultado[14]
+    }
+
+
+def listar_recebimentos_operacao(operation_id):
+    """
+    Lista todos os recebimentos de uma operação.
+    Permite múltiplos pagamentos parciais.
+    """
+
+    sql = """
+        SELECT
+            id,
+            quote_id,
+            amount_received,
+            currency,
+            reference_type,
+            reference_text,
+            status,
+            calculation_snapshot,
+            recalculated_quote_id,
+            confirmed_by,
+            confirmed_at,
+            notes,
+            created_at
+        FROM payment_records
+        WHERE operation_id = %s
+        ORDER BY created_at ASC, id ASC;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(sql, (operation_id,))
+            resultados = cursor.fetchall()
+
+    return [
+        {
+            "id": r[0],
+            "quote_id": r[1],
+            "amount_received": r[2],
+            "currency": r[3],
+            "reference_type": r[4],
+            "reference_text": r[5],
+            "status": r[6],
+            "calculation_snapshot": r[7],
+            "recalculated_quote_id": r[8],
+            "confirmed_by": r[9],
+            "confirmed_at": r[10],
+            "notes": r[11],
+            "created_at": r[12]
+        }
+        for r in resultados
+    ]
+
+
+# ============================================================
+# EVENTOS
+# ============================================================
+
+def criar_evento_operacao(
+    conversation_id,
+    event_type,
+    operation_id=None,
+    description=None,
+    actor_type="system",
+    actor_telegram_user_id=None,
+    metadata=None
+):
+    """
+    Registra acontecimentos da conversa ou operação.
+
+    Exemplos:
+    - operation_created
+    - proof_received
+    - payment_confirmed
+    - operation_cancelled
+    - conversation_manual
+    - conversation_returned_to_bot
+    """
+
+    if actor_type not in (
+        "customer",
+        "admin",
+        "bot",
+        "system"
+    ):
+        raise ValueError("Tipo de responsável pelo evento inválido.")
+
+    metadata_json = converter_jsonb(metadata)
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+
+            if operation_id is not None:
+
+                cursor.execute(
+                    """
+                    SELECT id
+                    FROM operations
+                    WHERE
+                        id = %s
+                        AND conversation_id = %s;
+                    """,
+                    (
+                        operation_id,
+                        conversation_id
+                    )
+                )
+
+                if not cursor.fetchone():
+                    raise ValueError(
+                        "A operação não pertence à conversa informada."
+                    )
+
+            cursor.execute(
+                """
+                INSERT INTO operation_events (
+                    conversation_id,
+                    operation_id,
+                    event_type,
+                    description,
+                    actor_type,
+                    actor_telegram_user_id,
+                    metadata
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                RETURNING id;
+                """,
+                (
+                    conversation_id,
+                    operation_id,
+                    event_type,
+                    description,
+                    actor_type,
+                    actor_telegram_user_id,
+                    metadata_json
+                )
+            )
+
+            resultado = cursor.fetchone()
+
+    return resultado[0]
+
+
+def listar_eventos_operacao(operation_id):
+    """
+    Recupera o histórico de eventos de uma operação.
+    """
+
+    sql = """
+        SELECT
+            id,
+            conversation_id,
+            event_type,
+            description,
+            actor_type,
+            actor_telegram_user_id,
+            metadata,
+            created_at
+        FROM operation_events
+        WHERE operation_id = %s
+        ORDER BY created_at ASC, id ASC;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(sql, (operation_id,))
+            resultados = cursor.fetchall()
+
+    return [
+        {
+            "id": r[0],
+            "conversation_id": r[1],
+            "event_type": r[2],
+            "description": r[3],
+            "actor_type": r[4],
+            "actor_telegram_user_id": r[5],
+            "metadata": r[6],
+            "created_at": r[7]
+        }
+        for r in resultados
+    ]
+
+
+# ============================================================
+# HISTÓRICO COMPLETO DE OPERAÇÃO
+# ============================================================
+
+def obter_historico_operacao(operation_id):
+    """
+    Recupera operação, recebimentos, mensagens e eventos.
+
+    Retorna tudo organizado em um único dicionário.
+    """
+
+    operacao = obter_operacao(operation_id)
+
+    if not operacao:
+        return None
+
+    conversation_id = operacao["conversation_id"]
+
+    mensagens = listar_mensagens_conversa(
+        conversation_id,
+        limite=500
+    )
+
+    mensagens_operacao = [
+        mensagem
+        for mensagem in mensagens
+        if mensagem["operation_id"] == operation_id
+    ]
+
+    return {
+        "operacao": operacao,
+        "recebimentos": listar_recebimentos_operacao(
+            operation_id
+        ),
+        "mensagens": mensagens_operacao,
+        "eventos": listar_eventos_operacao(
+            operation_id
+        )
+    }
+    
