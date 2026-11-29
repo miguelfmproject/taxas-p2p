@@ -1174,11 +1174,13 @@ def atualizar_recebimento(
                 """
                 SELECT
                     p.operation_id,
-                    o.conversation_id
+                    o.conversation_id,
+                    p.status
                 FROM payment_records p
                 INNER JOIN operations o
                     ON o.id = p.operation_id
-                WHERE p.id = %s;
+                WHERE p.id = %s
+                FOR UPDATE OF p;
                 """,
                 (payment_record_id,)
             )
