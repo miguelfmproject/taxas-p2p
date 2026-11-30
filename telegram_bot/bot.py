@@ -907,6 +907,103 @@ def processar_mensagem(chat_id, texto):
 
     return True
 
+def processar_comprovante(mensagem):
+
+    chat_id = mensagem["chat"]["id"]
+    usuario = mensagem.get("from", {})
+
+    telegram_user_id = usuario.get("id")
+
+    if not telegram_user_id:
+        print("ERRO: mensagem sem identificador do usuário.")
+        return
+
+    # --------------------------------------------------------
+    # IDENTIFICAR O ARQUIVO RECEBIDO
+    # --------------------------------------------------------
+
+    arquivo = None
+    message_type = None
+    file_name = None
+    mime_type = None
+
+    if mensagem.get("photo"):
+
+        arquivo = mensagem["photo"][-1]
+        message_type = "photo"
+
+    elif mensagem.get("document"):
+
+        arquivo = mensagem["document"]
+        message_type = "document"
+
+        file_name = arquivo.get("file_name")
+        mime_type = arquivo.get("mime_type")
+
+    else:
+        return
+
+    file_id = arquivo.get("file_id")
+    file_unique_id = arquivo.get("file_unique_id")
+    file_size = arquivo.get("file_size")
+
+    if not file_id:
+        print("ERRO: arquivo recebido sem file_id.")
+        return
+
+    # --------------------------------------------------------
+    # CADASTRAR CLIENTE E CONVERSA
+    # --------------------------------------------------------
+
+    customer_id = salvar_cliente(
+        telegram_user_id=telegram_user_id,
+        username=usuario.get("username"),
+        first_name=usuario.get("first_name"),
+        last_name=usuario.get("last_name")
+    )
+
+    conversation_id = obter_ou_criar_conversa(
+        customer_id,
+        chat_id
+    )
+
+    # --------------------------------------------------------
+    # REGISTRAR COMPROVANTE NO POSTGRESQL
+    # --------------------------------------------------------
+
+    mensagem_id = salvar_mensagem(
+        conversation_id=conversation_id,
+        telegram_message_id=mensagem.get("message_id"),
+        direction="incoming",
+        message_type=message_type,
+        content=mensagem.get("caption"),
+        file_id=file_id,
+        sender_type="customer",
+        sender_telegram_user_id=telegram_user_id,
+        file_unique_id=file_unique_id,
+        file_name=file_name,
+        mime_type=mime_type,
+        file_size=file_size
+    )
+
+    print(
+        f"Comprovante registrado. "
+        f"Mensagem ID: {mensagem_id} | "
+        f"Conversa ID: {conversation_id} | "
+        f"Tipo: {message_type}"
+    )
+
+    # --------------------------------------------------------
+    # CONFIRMAR RECEBIMENTO AO CLIENTE
+    # --------------------------------------------------------
+
+    enviar_mensagem(
+        chat_id,
+        "✅ Hemos recibido tu archivo correctamente.\n\n"
+        "Tu comprobante será revisado. "
+        "En breve continuaremos con tu atención."
+    )
+    
 
 # ============================================================
 # LOOP PRINCIPAL DO BOT
