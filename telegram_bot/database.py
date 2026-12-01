@@ -1,4 +1,3 @@
-
 import os
 import json
 
@@ -1075,9 +1074,49 @@ def obter_operacao(operation_id):
     }
     
 
-# ============================================================
+def obter_operacao_ativa_conversa(conversation_id):
+    """
+    Recupera a operação ativa mais recente de uma conversa.
+
+    Operações concluídas ou canceladas não são consideradas.
+    """
+
+    sql = """
+        SELECT
+            id,
+            conversation_id,
+            status
+        FROM operations
+        WHERE
+            conversation_id = %s
+            AND status IN (
+                'created',
+                'awaiting_payment',
+                'proof_received',
+                'payment_verification'
+            )
+        ORDER BY created_at DESC, id DESC
+        LIMIT 1;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(sql, (conversation_id,))
+            resultado = cursor.fetchone()
+
+    if not resultado:
+        return None
+
+    return {
+        "id": resultado[0],
+        "conversation_id": resultado[1],
+        "status": resultado[2]
+    }
+
+
+#============================================================
 # RECEBIMENTOS
-# ============================================================
+#============================================================
 
 def criar_recebimento(
     operation_id,
