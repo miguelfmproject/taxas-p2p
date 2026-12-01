@@ -1093,7 +1093,10 @@ def obter_operacao_ativa_conversa(conversation_id):
                 'created',
                 'awaiting_payment',
                 'proof_received',
-                'payment_verification'
+                'payment_verification',
+                'payment_received',
+                'awaiting_payout',
+                'payout_sent'
             )
         ORDER BY created_at DESC, id DESC
         LIMIT 1;
