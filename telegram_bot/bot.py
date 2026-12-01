@@ -17,6 +17,7 @@ from telegram_bot.remitflow_engine import (
 )
 
 from sheets import ler_taxas_remitflow
+
 from telegram_bot.database import (
     salvar_cliente,
     obter_ou_criar_conversa,
@@ -26,8 +27,10 @@ from telegram_bot.database import (
     criar_operacao,
     vincular_cotacao_operacao,
     obter_ultima_cotacao,
-    criar_operacao_com_cotacao
-    obter_operacao_ativa_conversa
+    criar_operacao_com_cotacao,
+    obter_operacao_ativa_conversa,
+    atualizar_status_operacao,
+    criar_evento_operacao
 )
 
 from decimal import Decimal
