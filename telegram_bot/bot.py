@@ -1042,6 +1042,36 @@ def main():
                 chat_id = mensagem["chat"]["id"]
                 texto = mensagem.get("text", "")
 
+                # --------------------------------------------------------
+                # RECEBIMENTO DE FOTOS E DOCUMENTOS
+                # --------------------------------------------------------
+
+                if mensagem.get("photo") or mensagem.get("document"):
+
+                    print(
+                        f"Comprovante recebido de {chat_id}."
+                    )
+
+                    try:
+                        processar_comprovante(mensagem)
+
+                    except Exception as erro:
+                        print(
+                            f"ERRO AO PROCESSAR COMPROVANTE: {erro}"
+                        )
+
+                        enviar_mensagem(
+                            chat_id,
+                            "❌ No fue posible registrar tu archivo. "
+                            "Por favor, intenta enviarlo nuevamente."
+                        )
+
+                    continue
+
+                # --------------------------------------------------------
+                # MENSAGENS DE TEXTO
+                # --------------------------------------------------------
+
                 if not texto:
                     continue
 
