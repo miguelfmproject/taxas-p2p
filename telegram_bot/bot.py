@@ -27,6 +27,7 @@ from telegram_bot.database import (
     vincular_cotacao_operacao,
     obter_ultima_cotacao,
     criar_operacao_com_cotacao
+    obter_operacao_ativa_conversa
 )
 
 from decimal import Decimal
