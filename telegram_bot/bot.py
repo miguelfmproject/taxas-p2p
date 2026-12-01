@@ -969,7 +969,34 @@ def processar_comprovante(mensagem):
     )
 
     # --------------------------------------------------------
-    # REGISTRAR COMPROVANTE NO POSTGRESQL
+    # LOCALIZAR OPERAÇÃO ATIVA
+    # --------------------------------------------------------
+
+    operacao = obter_operacao_ativa_conversa(
+        conversation_id
+    )
+
+    if not operacao:
+
+        enviar_mensagem(
+            chat_id,
+            "⚠️ Recibimos tu archivo, pero no encontramos "
+            "una operación de remesa pendiente asociada.\n\n"
+            "Por favor, comunícate directamente con Miguel "
+            "para continuar con la atención."
+        )
+
+        print(
+            f"AVISO: comprovante recebido sem operação ativa. "
+            f"Conversa ID: {conversation_id}"
+        )
+
+        return
+
+    operation_id = operacao["id"]
+
+    # --------------------------------------------------------
+    # REGISTRAR COMPROVANTE VINCULADO À OPERAÇÃO
     # --------------------------------------------------------
 
     mensagem_id = salvar_mensagem(
@@ -984,13 +1011,45 @@ def processar_comprovante(mensagem):
         file_unique_id=file_unique_id,
         file_name=file_name,
         mime_type=mime_type,
-        file_size=file_size
+        file_size=file_size,
+        operation_id=operation_id
+    )
+
+    # --------------------------------------------------------
+    # ATUALIZAR STATUS DA OPERAÇÃO
+    # --------------------------------------------------------
+
+    if operacao["status"] in ("created", "awaiting_payment"):
+
+        atualizar_status_operacao(
+            operation_id,
+            "proof_received"
+        )
+
+    # --------------------------------------------------------
+    # REGISTRAR EVENTO NO HISTÓRICO
+    # --------------------------------------------------------
+
+    criar_evento_operacao(
+        conversation_id=conversation_id,
+        operation_id=operation_id,
+        event_type="proof_received",
+        description="El cliente envió un comprobante.",
+        actor_type="customer",
+        actor_telegram_user_id=telegram_user_id,
+        metadata={
+            "message_id": mensagem_id,
+            "message_type": message_type,
+            "file_name": file_name,
+            "mime_type": mime_type,
+            "file_size": file_size
+        }
     )
 
     print(
-        f"Comprovante registrado. "
+        f"Comprovante vinculado à operação. "
         f"Mensagem ID: {mensagem_id} | "
-        f"Conversa ID: {conversation_id} | "
+        f"Operação ID: {operation_id} | "
         f"Tipo: {message_type}"
     )
 
