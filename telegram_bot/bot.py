@@ -24,6 +24,7 @@ from telegram_bot.database import (
     obter_conversa_por_chat_id,
     obter_dados_conversa,
     atualizar_status_conversa,
+    atualizar_fluxo_cotacao,
     salvar_mensagem,
     salvar_cotacao,
     criar_operacao,
