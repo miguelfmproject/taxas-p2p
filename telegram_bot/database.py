@@ -254,6 +254,47 @@ def obter_dados_conversa(conversation_id):
     }
 
 
+def atualizar_fluxo_cotacao(
+    conversation_id,
+    ativo
+):
+    """
+    Ativa ou desativa o fluxo de nova cotação
+    sem alterar o status do atendimento manual.
+    """
+
+    if not isinstance(ativo, bool):
+        raise ValueError(
+            "O estado do fluxo de cotação deve ser booleano."
+        )
+
+    sql = """
+        UPDATE conversations
+        SET
+            quote_flow_active = %s,
+            updated_at = NOW()
+        WHERE id = %s
+        RETURNING id;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(
+                sql,
+                (
+                    ativo,
+                    conversation_id
+                )
+            )
+
+            resultado = cursor.fetchone()
+
+    if not resultado:
+        raise ValueError("Conversa não encontrada.")
+
+    return resultado[0]
+
+
 def atualizar_status_conversa(
     conversation_id,
     status
