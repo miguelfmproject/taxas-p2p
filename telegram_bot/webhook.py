@@ -94,70 +94,97 @@ class TelegramWebhookHandler(BaseHTTPRequestHandler):
                 chat = mensagem.get("chat", {})
                 chat_id = chat.get("id")
 
-                texto = mensagem.get("text")
+                usuario = mensagem.get("from", {})
+                telegram_user_id = usuario.get("id")
 
-                if chat_id and texto:
+                if chat_id and telegram_user_id:
 
-                    usuario = mensagem.get("from", {})
-                    telegram_user_id = usuario.get("id")
-
-
-                    if telegram_user_id:
-
-                        try:
-
-                            cliente_id = salvar_cliente(
-                                telegram_user_id=telegram_user_id,
-                                username=usuario.get("username"),
-                                first_name=usuario.get("first_name"),
-                                last_name=usuario.get("last_name")
-                            )
-
-                            print(
-                                f"Cliente {cliente_id} cadastrado/atualizado no PostgreSQL."
-                            )
-
-                            conversa_id = obter_ou_criar_conversa(
-                                customer_id=cliente_id,
-                                chat_id=chat_id
-                            )
-
-                            print(
-                                f"Conversa {conversa_id} localizada/criada no PostgreSQL."
-                            )
-
-                            mensagem_id = salvar_mensagem(
-                                conversation_id=conversa_id,
-                                telegram_message_id=mensagem.get("message_id"),
-                                direction="incoming",
-                                message_type="text",
-                                content=texto
-                            )
-
-                            print(
-                                f"Mensagem {mensagem_id} registrada no PostgreSQL."
-                            )
-
-                        except Exception as erro:
-
-                            print(
-                                f"ERRO AO REGISTRAR CLIENTE, CONVERSA OU MENSAGEM: {erro}"
-                            )
+                    cliente_id = salvar_cliente(
+                        telegram_user_id=telegram_user_id,
+                        username=usuario.get("username"),
+                        first_name=usuario.get("first_name"),
+                        last_name=usuario.get("last_name")
+                    )
 
                     print(
-                        f"Mensagem recebida de {chat_id}: {texto}"
+                        f"Cliente {cliente_id} cadastrado/atualizado no PostgreSQL."
                     )
 
-                    processar_mensagem(
-                        chat_id,
-                        texto
+                    conversa_id = obter_ou_criar_conversa(
+                        customer_id=cliente_id,
+                        chat_id=chat_id
                     )
 
+                    print(
+                        f"Conversa {conversa_id} localizada/criada no PostgreSQL."
+                    )
 
+                    conversa = obter_dados_conversa(
+                        conversa_id
+                    )
+
+                    # ----------------------------------------
+                    # ATENDIMENTO MANUAL
+                    # ----------------------------------------
+
+                    if conversa and conversa["status"] == "manual":
+
+                        processar_mensagem_manual(
+                            mensagem
+                        )
+
+                        self.send_response(200)
+                        self.end_headers()
+                        self.wfile.write(b"OK")
+                        return
+
+                    # ----------------------------------------
+                    # MENSAGENS DE TEXTO NO MODO BOT
+                    # ----------------------------------------
+
+                    texto = mensagem.get("text")
+
+                    if texto is not None:
+
+                        mensagem_id = salvar_mensagem(
+                            conversation_id=conversa_id,
+                            telegram_message_id=mensagem.get("message_id"),
+                            direction="incoming",
+                            message_type="text",
+                            content=texto,
+                            sender_type="customer",
+                            sender_telegram_user_id=telegram_user_id
+                        )
+
+                        print(
+                            f"Mensagem {mensagem_id} registrada no PostgreSQL."
+                        )
+
+                        print(
+                            f"Mensagem recebida de {chat_id}: {texto}"
+                        )
+
+                        processar_mensagem(
+                            chat_id,
+                            texto
+                        )
+
+                    # ----------------------------------------
+                    # FOTOS E DOCUMENTOS NO MODO BOT
+                    # ----------------------------------------
+
+                    elif mensagem.get("photo") or mensagem.get("document"):
+
+                        print(
+                            f"Arquivo recebido de {chat_id}."
+                        )
+
+                        processar_comprovante(
+                            mensagem
+                        )
 
             self.send_response(200)
             self.end_headers()
-
             self.wfile.write(b"OK")
 
         except Exception as erro:
