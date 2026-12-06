@@ -28,6 +28,7 @@ from telegram_bot.database import (
     vincular_cotacao_operacao,
     obter_ultima_cotacao,
     criar_operacao_com_cotacao,
+    OperacaoAbertaError,
     obter_operacao_ativa_conversa,
     atualizar_status_operacao,
     criar_evento_operacao
