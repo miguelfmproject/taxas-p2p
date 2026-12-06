@@ -245,11 +245,12 @@ def obter_dados_conversa(conversation_id):
         "chat_id": resultado[2],
         "status": resultado[3],
         "created_at": resultado[4],
-        "telegram_user_id": resultado[5],
-        "username": resultado[6],
-        "first_name": resultado[7],
-        "last_name": resultado[8],
-        "phone": resultado[9]
+        "quote_flow_active": resultado[5],
+        "telegram_user_id": resultado[6],
+        "username": resultado[7],
+        "first_name": resultado[8],
+        "last_name": resultado[9],
+        "phone": resultado[10]
     }
 
 
