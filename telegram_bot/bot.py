@@ -914,7 +914,7 @@ def processar_mensagem(chat_id, texto):
             print(
                 f"Conversa {conversa_id} transferida "
                 f"para atendimento manual."
-        )
+            )
         
     # --------------------------------------------------------
     # VOLVER
