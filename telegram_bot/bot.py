@@ -726,19 +726,110 @@ def processar_mensagem(chat_id, texto):
 
                 cliente = clientes.get(chat_id)
 
+            direcao = cliente.get("direcao")
+
+            if direcao not in (
+                "brasil_venezuela",
+                "venezuela_brasil"
+            ):
+                raise ValueError(
+                    "No fue posible identificar la dirección de la remesa."
+                )
+
+            # ------------------------------------------------
+            # RECUPERAR DADOS DE PAGAMENTO DO RAILWAY
+            # ------------------------------------------------
+
+            if direcao == "brasil_venezuela":
+
+                mensagem_pagamento = __import__("os").getenv(
+                    "REMITFLOW_PIX_MESSAGE"
+                )
+
+                if not mensagem_pagamento:
+                    raise ValueError(
+                        "Variable REMITFLOW_PIX_MESSAGE no configurada."
+                    )
+
+                mensagens_pagamento = [
+                    mensagem_pagamento
+                ]
+
+            else:
+
+                mensagem_bancaria = __import__("os").getenv(
+                    "REMITFLOW_VE_BANK_MESSAGE"
+                )
+
+                mensagem_pago_movil = __import__("os").getenv(
+                    "REMITFLOW_VE_PAGO_MOVIL_MESSAGE"
+                )
+
+                if not mensagem_bancaria or not mensagem_pago_movil:
+                    raise ValueError(
+                        "Faltan variables de pago para Venezuela → Brasil."
+                    )
+
+                mensagens_pagamento = [
+                    mensagem_bancaria,
+                    mensagem_pago_movil
+                ]
+
+            # ------------------------------------------------
+            # LOCALIZAR CONVERSA
+            # ------------------------------------------------
+
             conversa_id = obter_conversa_por_chat_id(
                 chat_id
             )
 
             if not conversa_id:
-
                 raise ValueError(
                     "Conversa não encontrada."
                 )
 
+            # ------------------------------------------------
+            # CRIAR OU REUTILIZAR OPERAÇÃO
+            # ------------------------------------------------
+
             operation_id, vinculo_id = criar_operacao_com_cotacao(
                 conversa_id,
                 cliente["ultima_cotacao_id"]
+            )
+
+            # ------------------------------------------------
+            # ATUALIZAR STATUS DA OPERAÇÃO
+            # SOMENTE SE AINDA ESTIVER CREATED
+            # ------------------------------------------------
+
+            operacao = obter_operacao_ativa_conversa(
+                conversa_id
+            )
+
+            if operacao and operacao["id"] == operation_id:
+
+                if operacao["status"] == "created":
+
+                    atualizar_status_operacao(
+                        operation_id,
+                        "awaiting_payment"
+                    )
+
+            # ------------------------------------------------
+            # TRANSFERIR CONVERSA PARA ATENDIMENTO MANUAL
+            # ------------------------------------------------
+
+            atualizar_status_conversa(
+                conversa_id,
+                "manual"
+            )
+
+            criar_evento_operacao(
+                conversation_id=conversa_id,
+                operation_id=operation_id,
+                event_type="conversation_manual",
+                description="La conversación pasó a atención manual.",
+                actor_type="bot"
             )
 
             cliente["etapa"] = "operacao_iniciada"
@@ -749,12 +840,52 @@ def processar_mensagem(chat_id, texto):
                 f"com a cotação {cliente['ultima_cotacao_id']}."
             )
 
-            enviar_mensagem(
-                chat_id,
+            # ------------------------------------------------
+            # ORIENTAÇÕES GERAIS AO CLIENTE
+            # ------------------------------------------------
+
+            mensagem_orientacao = (
                 "✅ *Tu solicitud de remesa ha sido registrada.*\n\n"
-                "En breve recibirás las instrucciones para realizar "
-                "el pago.\n\n"
-                "Si necesitas ayuda, puedes hablar directamente con Miguel."
+                "Para continuar, envía por este chat:\n\n"
+                "1️⃣ El comprobante del pago realizado.\n"
+                "2️⃣ Los datos de la persona que recibirá el dinero.\n\n"
+                "Puedes enviar la información en varios mensajes. "
+                "Aceptamos texto, fotografías y documentos.\n\n"
+                "Después de enviar la información, espera la revisión "
+                "y confirmación de Miguel.\n\n"
+                "Si necesitas aclarar algo, puedes escribir directamente "
+                "por este mismo chat."
+            )
+
+            if not enviar_mensagem(
+                chat_id,
+                mensagem_orientacao,
+                parse_mode="Markdown"
+            ):
+                raise RuntimeError(
+                    "No fue posible enviar las instrucciones generales."
+                )
+
+            # ------------------------------------------------
+            # ENVIAR DADOS DE PAGAMENTO
+            # CADA DADO EN UN MENSAJE INDEPENDIENTE
+            # SIN MARKDOWN
+            # ------------------------------------------------
+
+            for mensagem_pagamento in mensagens_pagamento:
+
+                if not enviar_mensagem(
+                    chat_id,
+                    mensagem_pagamento,
+                    parse_mode=None
+                ):
+                    raise RuntimeError(
+                        "No fue posible enviar los datos de pago."
+                    )
+
+            print(
+                f"Instruções e dados de pagamento enviados "
+                f"para a operação {operation_id}."
             )
 
         except OperacaoAbertaError as erro:
@@ -780,12 +911,13 @@ def processar_mensagem(chat_id, texto):
 
             enviar_mensagem(
                 chat_id,
-                "❌ No fue posible iniciar tu operación en este momento. "
-                "Por favor, intenta nuevamente o habla directamente con Miguel."
+                "❌ No fue posible completar el envío de las instrucciones "
+                "en este momento.\n\n"
+                "Por favor, comunícate directamente con Miguel."
             )
 
         return True
-        
+
     # --------------------------------------------------------
     # VOLVER
     # Se estiver dentro de uma direção, retorna ao menu
