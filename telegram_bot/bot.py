@@ -752,10 +752,10 @@ def processar_mensagem(chat_id, texto):
 
             enviar_mensagem(
                 chat_id,
-                "⚠️ Ya tienes una operación en curso.\\n\\n"
+                "⚠️ Ya tienes una operación en curso.\n\n"
                 "Para iniciar una nueva operación, "
                 "primero debemos finalizar o cancelar "
-                "la solicitud anterior.\\n\\n"
+                "la solicitud anterior.\n\n"
                 "Por favor, comunícate directamente con Miguel."
             )
 
