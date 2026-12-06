@@ -863,6 +863,29 @@ def processar_mensagem(chat_id, texto):
                 f"para a operação {operation_id}."
             )
 
+            # ------------------------------------------------
+            # TRANSFERIR CONVERSA PARA ATENDIMENTO MANUAL
+            # SOMENTE APÓS ENVIAR TODAS AS INSTRUÇÕES
+            # ------------------------------------------------
+
+            atualizar_status_conversa(
+                conversa_id,
+                "manual"
+            )
+
+            criar_evento_operacao(
+                conversation_id=conversa_id,
+                operation_id=operation_id,
+                event_type="conversation_manual",
+                description="La conversación pasó a atención manual.",
+                actor_type="bot"
+            )
+
+            print(
+                f"Conversa {conversa_id} transferida "
+                f"para atendimento manual."
+            )
+
         except OperacaoAbertaError as erro:
 
             print(
@@ -892,29 +915,6 @@ def processar_mensagem(chat_id, texto):
             )
 
         return True
-
-            # ------------------------------------------------
-            # TRANSFERIR CONVERSA PARA ATENDIMENTO MANUAL
-            # SOMENTE APÓS ENVIAR TODAS AS INSTRUÇÕES
-            # ------------------------------------------------
-
-            atualizar_status_conversa(
-                conversa_id,
-                "manual"
-            )
-
-            criar_evento_operacao(
-                conversation_id=conversa_id,
-                operation_id=operation_id,
-                event_type="conversation_manual",
-                description="La conversación pasó a atención manual.",
-                actor_type="bot"
-            )
-
-            print(
-                f"Conversa {conversa_id} transferida "
-                f"para atendimento manual."
-            )
         
     # --------------------------------------------------------
     # VOLVER
