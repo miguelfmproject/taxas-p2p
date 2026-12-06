@@ -1273,6 +1273,40 @@ def main():
                 texto = mensagem.get("text", "")
 
                 # --------------------------------------------------------
+                # ATENDIMENTO MANUAL
+                # --------------------------------------------------------
+
+                try:
+
+                    customer_id = salvar_cliente(
+                        telegram_user_id=mensagem["from"]["id"],
+                        username=mensagem["from"].get("username"),
+                        first_name=mensagem["from"].get("first_name"),
+                        last_name=mensagem["from"].get("last_name")
+                    )
+
+                    conversation_id = obter_ou_criar_conversa(
+                        customer_id,
+                        chat_id
+                    )
+
+                    conversa = obter_dados_conversa(
+                        conversation_id
+                    )
+
+                    if conversa and conversa["status"] == "manual":
+
+                        processar_mensagem_manual(mensagem)
+
+                        continue
+
+                except Exception as erro:
+
+                    print(
+                        f"ERRO AO VERIFICAR ATENDIMENTO MANUAL: {erro}"
+                    )
+    
+                # --------------------------------------------------------
                 # RECEBIMENTO DE FOTOS E DOCUMENTOS
                 # --------------------------------------------------------
 
