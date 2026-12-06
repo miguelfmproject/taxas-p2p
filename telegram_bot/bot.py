@@ -928,6 +928,156 @@ def processar_mensagem(chat_id, texto):
 
     return True
 
+
+def processar_mensagem_manual(mensagem):
+    """
+    Registra mensagens recebidas durante o atendimento manual.
+
+    Não interpreta o conteúdo nem presume que arquivos
+    sejam comprovantes.
+
+    Mensagens vinculadas a uma operação ativa começam
+    com a classificação pending.
+    """
+
+    chat_id = mensagem["chat"]["id"]
+    usuario = mensagem.get("from", {})
+
+    telegram_user_id = usuario.get("id")
+
+    if not telegram_user_id:
+        print("ERRO: mensagem sem identificador do usuário.")
+        return False
+
+    # --------------------------------------------------------
+    # IDENTIFICAR O TIPO DE MENSAGEM
+    # --------------------------------------------------------
+
+    message_type = None
+    content = mensagem.get("text")
+    arquivo = None
+
+    if mensagem.get("photo"):
+
+        arquivo = mensagem["photo"][-1]
+        message_type = "photo"
+        content = mensagem.get("caption")
+
+    elif mensagem.get("document"):
+
+        arquivo = mensagem["document"]
+        message_type = "document"
+        content = mensagem.get("caption")
+
+    elif mensagem.get("text") is not None:
+
+        message_type = "text"
+
+    else:
+
+        print(
+            f"Mensagem não suportada no atendimento manual: {chat_id}"
+        )
+
+        return False
+
+    # --------------------------------------------------------
+    # CADASTRAR CLIENTE E CONVERSA
+    # --------------------------------------------------------
+
+    customer_id = salvar_cliente(
+        telegram_user_id=telegram_user_id,
+        username=usuario.get("username"),
+        first_name=usuario.get("first_name"),
+        last_name=usuario.get("last_name")
+    )
+
+    conversation_id = obter_ou_criar_conversa(
+        customer_id,
+        chat_id
+    )
+
+    conversa = obter_dados_conversa(conversation_id)
+
+    if not conversa or conversa["status"] != "manual":
+        return False
+
+    # --------------------------------------------------------
+    # LOCALIZAR OPERAÇÃO ATIVA
+    # --------------------------------------------------------
+
+    operacao = obter_operacao_ativa_conversa(
+        conversation_id
+    )
+
+    operation_id = None
+    message_classification = None
+
+    if operacao:
+
+        operation_id = operacao["id"]
+        message_classification = "pending"
+
+    # --------------------------------------------------------
+    # METADADOS DO ARQUIVO
+    # --------------------------------------------------------
+
+    file_id = None
+    file_unique_id = None
+    file_name = None
+    mime_type = None
+    file_size = None
+
+    if arquivo:
+
+        file_id = arquivo.get("file_id")
+        file_unique_id = arquivo.get("file_unique_id")
+        file_size = arquivo.get("file_size")
+
+        if message_type == "document":
+
+            file_name = arquivo.get("file_name")
+            mime_type = arquivo.get("mime_type")
+
+        if not file_id:
+
+            print(
+                "ERRO: arquivo recebido sem file_id."
+            )
+
+            return False
+
+    # --------------------------------------------------------
+    # REGISTRAR MENSAGEM
+    # --------------------------------------------------------
+
+    mensagem_id = salvar_mensagem(
+        conversation_id=conversation_id,
+        telegram_message_id=mensagem.get("message_id"),
+        direction="incoming",
+        message_type=message_type,
+        content=content,
+        file_id=file_id,
+        sender_type="customer",
+        sender_telegram_user_id=telegram_user_id,
+        file_unique_id=file_unique_id,
+        file_name=file_name,
+        mime_type=mime_type,
+        file_size=file_size,
+        operation_id=operation_id,
+        message_classification=message_classification
+    )
+
+    print(
+        f"Mensagem recebida no atendimento manual. "
+        f"Mensagem ID: {mensagem_id} | "
+        f"Operação ID: {operation_id} | "
+        f"Tipo: {message_type} | "
+        f"Classificação: {message_classification}"
+    )
+
+    return True
+
 def processar_comprovante(mensagem):
 
     chat_id = mensagem["chat"]["id"]
