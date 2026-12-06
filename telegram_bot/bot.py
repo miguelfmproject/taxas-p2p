@@ -816,31 +816,6 @@ def processar_mensagem(chat_id, texto):
                     )
 
             # ------------------------------------------------
-            # TRANSFERIR CONVERSA PARA ATENDIMENTO MANUAL
-            # ------------------------------------------------
-
-            atualizar_status_conversa(
-                conversa_id,
-                "manual"
-            )
-
-            criar_evento_operacao(
-                conversation_id=conversa_id,
-                operation_id=operation_id,
-                event_type="conversation_manual",
-                description="La conversación pasó a atención manual.",
-                actor_type="bot"
-            )
-
-            cliente["etapa"] = "operacao_iniciada"
-            cliente["operation_id"] = operation_id
-
-            print(
-                f"Operação {operation_id} iniciada "
-                f"com a cotação {cliente['ultima_cotacao_id']}."
-            )
-
-            # ------------------------------------------------
             # ORIENTAÇÕES GERAIS AO CLIENTE
             # ------------------------------------------------
 
