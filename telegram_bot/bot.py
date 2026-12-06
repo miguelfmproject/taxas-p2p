@@ -1305,6 +1305,10 @@ def main():
                     print(
                         f"ERRO AO VERIFICAR ATENDIMENTO MANUAL: {erro}"
                     )
+
+                    # Se não for possível consultar o status,
+                    # não processa a mensagem automaticamente.
+                    continue
     
                 # --------------------------------------------------------
                 # RECEBIMENTO DE FOTOS E DOCUMENTOS
