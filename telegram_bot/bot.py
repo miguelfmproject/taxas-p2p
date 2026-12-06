@@ -701,6 +701,92 @@ def processar_mensagem(chat_id, texto):
     texto = texto.strip()
 
     # ========================================================
+    # FLUXO DE COTAÇÃO DENTRO DO ATENDIMENTO MANUAL
+    # ========================================================
+
+    if texto == "💱 Nueva cotización":
+
+        try:
+
+            conversa_id = obter_conversa_por_chat_id(chat_id)
+
+            if not conversa_id:
+                raise ValueError("Conversa não encontrada.")
+
+            conversa = obter_dados_conversa(conversa_id)
+
+            if not conversa or conversa["status"] != "manual":
+                return False
+
+            atualizar_fluxo_cotacao(
+                conversa_id,
+                True
+            )
+
+            clientes.pop(chat_id, None)
+
+            enviar_mensagem(
+                chat_id,
+                "💱 *Nueva cotización*\n\n"
+                "Selecciona la dirección de la remesa:",
+                teclado_direcao_cotacao_manual()
+            )
+
+        except Exception as erro:
+
+            print(
+                f"ERRO AO INICIAR COTAÇÃO MANUAL: {erro}"
+            )
+
+            enviar_mensagem(
+                chat_id,
+                "❌ No fue posible iniciar una nueva cotización. "
+                "Por favor, intenta nuevamente."
+            )
+
+        return True
+
+    # --------------------------------------------------------
+    # SAIR DO FLUXO DE COTAÇÃO E VOLTAR À ATENÇÃO MANUAL
+    # --------------------------------------------------------
+
+    if texto == "🔙 Volver a la atención":
+
+        try:
+
+            conversa_id = obter_conversa_por_chat_id(chat_id)
+
+            if conversa_id:
+
+                atualizar_fluxo_cotacao(
+                    conversa_id,
+                    False
+                )
+
+            clientes.pop(chat_id, None)
+
+            enviar_mensagem(
+                chat_id,
+                "Volviste a la atención manual. "
+                "Puedes enviar la información pendiente por este chat.",
+                teclado_atendimento_manual()
+            )
+
+        except Exception as erro:
+
+            print(
+                f"ERRO AO ENCERRAR FLUXO DE COTAÇÃO: {erro}"
+            )
+
+            enviar_mensagem(
+                chat_id,
+                "❌ No fue posible volver a la atención manual. "
+                "Por favor, intenta nuevamente."
+            )
+
+        return True
+
+    # ========================================================
     # PRIORIDADE ABSOLUTA — FALAR COM MIGUEL
     #
     # Deve funcionar independentemente do estado atual:
