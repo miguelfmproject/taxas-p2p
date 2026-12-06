@@ -325,7 +325,8 @@ def salvar_mensagem(
     mime_type=None,
     file_size=None,
     operation_id=None,
-    payment_record_id=None
+    payment_record_id=None,
+    message_classification=None
 ):
     """
     Registra uma mensagem no histórico.
@@ -335,8 +336,14 @@ def salvar_mensagem(
         admin
         bot
 
-    Permite associar mensagens a operações
-    e recebimentos específicos.
+    message_classification:
+        pending
+        payment_proof
+        beneficiary_data
+        conversation
+
+    Permite associar mensagens a operações,
+    recebimentos específicos e classificações.
     """
 
     if direction not in ("incoming", "outgoing"):
@@ -349,6 +356,19 @@ def salvar_mensagem(
 
     if sender_type not in ("customer", "admin", "bot"):
         raise ValueError("Tipo de remetente inválido.")
+
+    classificacoes_validas = (
+        "pending",
+        "payment_proof",
+        "beneficiary_data",
+        "conversation"
+    )
+
+    if (
+        message_classification is not None
+        and message_classification not in classificacoes_validas
+    ):
+        raise ValueError("Classificação da mensagem inválida.")
 
     with obter_conexao() as conexao:
         with conexao.cursor() as cursor:
@@ -418,11 +438,12 @@ def salvar_mensagem(
                     mime_type,
                     file_size,
                     operation_id,
-                    payment_record_id
+                    payment_record_id,
+                    message_classification
                 )
                 VALUES (
                     %s, %s, %s, %s, %s, %s, %s,
-                    %s, %s, %s, %s, %s, %s, %s
+                    %s, %s, %s, %s, %s, %s, %s, %s
                 )
                 RETURNING id;
             """
@@ -443,7 +464,8 @@ def salvar_mensagem(
                     mime_type,
                     file_size,
                     operation_id,
-                    payment_record_id
+                    payment_record_id,
+                    message_classification
                 )
             )
 
