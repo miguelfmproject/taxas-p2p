@@ -325,6 +325,93 @@ def teclado_cotacao_disponivel(direcao):
     }
     
 
+def teclado_atendimento_manual():
+    """
+    Teclado principal durante o atendimento manual.
+    """
+
+    return {
+        "keyboard": [
+            [{"text": "💱 Nueva cotización"}]
+        ],
+        "resize_keyboard": True,
+        "one_time_keyboard": False
+    }
+
+
+def teclado_brasil_venezuela_manual():
+    """
+    Menu de calculadoras Brasil → Venezuela
+    durante o atendimento manual.
+    """
+
+    return {
+        "keyboard": [
+            [{"text": "💵 Reais a enviar para VZLA"}],
+            [{"text": "💵 Dólar BCV a recibir en VZLA"}],
+            [{"text": "🇻🇪 Bolívares a recibir en VZLA"}],
+            [{"text": "🔙 Volver a la atención"}]
+        ],
+        "resize_keyboard": True,
+        "one_time_keyboard": False
+    }
+
+
+def teclado_venezuela_brasil_manual():
+    """
+    Menu de calculadoras Venezuela → Brasil
+    durante o atendimento manual.
+    """
+
+    return {
+        "keyboard": [
+            [{"text": "💵 Equivalente en Dólares BCV a convertir en Reais"}],
+            [{"text": "🇻🇪 Bolívares a enviar desde Vzla"}],
+            [{"text": "🇧🇷 Reais a recibir en Brasil"}],
+            [{"text": "🔙 Volver a la atención"}]
+        ],
+        "resize_keyboard": True,
+        "one_time_keyboard": False
+    }
+
+
+def teclado_cotacao_manual(direcao):
+    """
+    Teclado apresentado após uma cotação
+    durante o atendimento manual.
+    """
+
+    if direcao == "brasil_venezuela":
+
+        opcoes = [
+            [{"text": "💵 Reais a enviar para VZLA"}],
+            [{"text": "💵 Dólar BCV a recibir en VZLA"}],
+            [{"text": "🇻🇪 Bolívares a recibir en VZLA"}]
+        ]
+
+    else:
+
+        opcoes = [
+            [{"text": "💵 Equivalente en Dólares BCV a convertir en Reais"}],
+            [{"text": "🇻🇪 Bolívares a enviar desde Vzla"}],
+            [{"text": "🇧🇷 Reais a recibir en Brasil"}]
+        ]
+
+    opcoes.append(
+        [{"text": "💳 Ver datos para pagar"}]
+    )
+
+    opcoes.append(
+        [{"text": "🔙 Volver a la atención"}]
+    )
+
+    return {
+        "keyboard": opcoes,
+        "resize_keyboard": True,
+        "one_time_keyboard": False
+    }
+
+
 # ============================================================
 # MENSAGENS DE ORIENTAÇÃO
 # ============================================================
