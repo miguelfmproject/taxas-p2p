@@ -55,12 +55,19 @@ clientes = {}
 # ============================================================
 
 
-def enviar_mensagem(chat_id, texto, teclado=None):
+def enviar_mensagem(
+    chat_id,
+    texto,
+    teclado=None,
+    parse_mode="Markdown"
+):
     dados = {
         "chat_id": chat_id,
-        "text": texto,
-        "parse_mode": "Markdown"
+        "text": texto
     }
+
+    if parse_mode:
+        dados["parse_mode"] = parse_mode
 
     if teclado:
         dados["reply_markup"] = json.dumps(teclado)
@@ -81,7 +88,7 @@ def enviar_mensagem(chat_id, texto, teclado=None):
             print(
                 f"ERRO AO ENVIAR MENSAGEM PELO TELEGRAM: {resultado}"
             )
-            return
+            return False
 
         mensagem_enviada = resultado.get("result", {})
         telegram_message_id = mensagem_enviada.get("message_id")
@@ -116,11 +123,15 @@ def enviar_mensagem(chat_id, texto, teclado=None):
                 f"ERRO AO REGISTRAR RESPOSTA NO POSTGRESQL: {erro}"
             )
 
+        return True
+
     except Exception as erro:
 
         print(
             f"ERRO AO ENVIAR MENSAGEM PELO TELEGRAM: {erro}"
         )
+
+        return False
 
 
 def ler_taxas():
