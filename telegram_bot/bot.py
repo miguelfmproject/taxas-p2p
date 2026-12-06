@@ -22,6 +22,7 @@ from telegram_bot.database import (
     salvar_cliente,
     obter_ou_criar_conversa,
     obter_conversa_por_chat_id,
+    obter_dados_conversa,
     salvar_mensagem,
     salvar_cotacao,
     criar_operacao,
