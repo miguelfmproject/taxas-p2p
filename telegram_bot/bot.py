@@ -744,6 +744,21 @@ def processar_mensagem(chat_id, texto):
                 "Si necesitas ayuda, puedes hablar directamente con Miguel."
             )
 
+        except OperacaoAbertaError as erro:
+
+            print(
+                f"OPERAÇÃO NÃO INICIADA: {erro}"
+            )
+
+            enviar_mensagem(
+                chat_id,
+                "⚠️ Ya tienes una operación en curso.\\n\\n"
+                "Para iniciar una nueva operación, "
+                "primero debemos finalizar o cancelar "
+                "la solicitud anterior.\\n\\n"
+                "Por favor, comunícate directamente con Miguel."
+            )
+
         except Exception as erro:
 
             print(
