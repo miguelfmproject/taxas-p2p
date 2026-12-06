@@ -219,6 +219,7 @@ def obter_dados_conversa(conversation_id):
             c.chat_id,
             c.status,
             c.created_at,
+            c.quote_flow_active,
             cu.telegram_user_id,
             cu.username,
             cu.first_name,
