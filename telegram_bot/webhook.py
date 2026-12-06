@@ -214,7 +214,7 @@ def registrar_webhook():
 
     if not WEBHOOK_URL:
         raise RuntimeError(
-            "TELEGRAM_WEBHOOK_URL não configurado."
+            "TELEGRAM_WEBHOOK_URL não configurada."
         )
 
     if not WEBHOOK_SECRET:
@@ -234,34 +234,68 @@ def registrar_webhook():
 
     corpo = json.dumps(dados).encode("utf-8")
 
-    requisicao = Request(
-        url,
-        data=corpo,
-        headers={
-            "Content-Type": "application/json"
-        },
-        method="POST"
-    )
+    intervalos = [2, 5, 10, 20]
+    total_tentativas = len(intervalos) + 1
 
-    with urlopen(requisicao, timeout=30) as resposta:
+    for tentativa in range(1, total_tentativas + 1):
 
-        resultado = json.loads(
-            resposta.read().decode("utf-8")
+        print(
+            f"\nRegistrando webhook no Telegram "
+            f"(tentativa {tentativa}/{total_tentativas})..."
         )
 
-    if not resultado.get("ok"):
-
-        raise RuntimeError(
-            f"Telegram recusou o webhook: {resultado}"
+        requisicao = Request(
+            url,
+            data=corpo,
+            headers={
+                "Content-Type": "application/json"
+            },
+            method="POST"
         )
 
-    print(
-        "\nWebhook do Telegram registrado com sucesso."
-    )
+        try:
 
-    print(
-        f"URL: {WEBHOOK_URL}"
-    )
+            with urlopen(requisicao, timeout=30) as resposta:
+
+                resultado = json.loads(
+                    resposta.read().decode("utf-8")
+                )
+
+            if not resultado.get("ok"):
+
+                raise RuntimeError(
+                    f"Telegram recusou o webhook: {resultado}"
+                )
+
+            print(
+                "\nWebhook do Telegram registrado com sucesso."
+            )
+
+            print(
+                f"URL: {WEBHOOK_URL}"
+            )
+
+            return
+
+        except (URLError, TimeoutError, ConnectionError, OSError) as erro:
+
+            print(
+                f"Falha na tentativa {tentativa}: {erro}"
+            )
+
+            if tentativa == total_tentativas:
+                raise RuntimeError(
+                    "Não foi possível registrar o webhook "
+                    f"após {total_tentativas} tentativas."
+                ) from erro
+
+            espera = intervalos[tentativa - 1]
+
+            print(
+                f"Nova tentativa em {espera} segundos..."
+            )
+
+            time.sleep(espera)
 
 
 def main():
