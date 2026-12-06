@@ -1,7 +1,10 @@
 import os
 import json
+import time
+
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.request import Request, urlopen
+from urllib.error import URLError
 from telegram_bot.database import (
     testar_conexao,
     criar_estrutura_banco,
