@@ -47,6 +47,10 @@ ALTER TABLE conversations
 ALTER TABLE conversations
     ADD COLUMN IF NOT EXISTS manual_ended_at TIMESTAMPTZ;
 
+ALTER TABLE conversations
+    ADD COLUMN IF NOT EXISTS quote_flow_active BOOLEAN
+    NOT NULL DEFAULT FALSE;
+
 
 -- ============================================================
 -- 3. OPERAÇÕES
