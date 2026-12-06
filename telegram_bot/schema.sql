@@ -1,4 +1,3 @@
-
 -- ============================================================
 -- REMITFLOW
 -- Estrutura inicial do banco de dados
@@ -276,6 +275,37 @@ ALTER TABLE messages
 
 ALTER TABLE messages
     ADD COLUMN IF NOT EXISTS payment_record_id BIGINT;
+
+-- Classificação administrativa das mensagens recebidas.
+-- pending: aguardando classificação por Miguel.
+-- payment_proof: comprovante de pagamento.
+-- beneficiary_data: dados do beneficiário.
+-- conversation: conversa normal.
+
+ALTER TABLE messages
+    ADD COLUMN IF NOT EXISTS message_classification VARCHAR(30);
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_constraint
+        WHERE conrelid = 'messages'::regclass
+          AND conname = 'messages_classification_check'
+    ) THEN
+        ALTER TABLE messages
+            ADD CONSTRAINT messages_classification_check
+            CHECK (
+                message_classification IS NULL
+                OR message_classification IN (
+                    'pending',
+                    'payment_proof',
+                    'beneficiary_data',
+                    'conversation'
+                )
+            );
+    END IF;
+END $$;
 
 -- As mensagens outgoing já existentes foram enviadas pelo bot.
 
