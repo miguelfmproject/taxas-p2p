@@ -843,6 +843,11 @@ def vincular_cotacao_operacao(operation_id, quote_id):
     return resultado[0]
 
 
+class OperacaoAbertaError(ValueError):
+    """Indica que o cliente já possui uma operação em andamento."""
+    pass
+
+
 def criar_operacao_com_cotacao(
     conversation_id,
     quote_id
@@ -850,13 +855,15 @@ def criar_operacao_com_cotacao(
     """
     Cria uma operação e vincula a cotação.
 
-    Se já existir uma operação criada para essa cotação,
-    reutiliza a operação existente.
+    Permite somente uma operação aberta por conversa.
+    Se a mesma cotação já estiver vinculada à operação
+    aberta, reutiliza o vínculo existente.
     """
 
     with obter_conexao() as conexao:
         with conexao.cursor() as cursor:
 
+            # Bloqueia a conversa durante a verificação e criação.
             cursor.execute(
                 """
                 SELECT id
@@ -872,6 +879,7 @@ def criar_operacao_com_cotacao(
             if not conversa:
                 raise ValueError("Conversa não encontrada.")
 
+            # Confirma que a cotação pertence à conversa.
             cursor.execute(
                 """
                 SELECT id
@@ -895,6 +903,8 @@ def criar_operacao_com_cotacao(
                     "normal ou pertence a outra conversa."
                 )
 
+            # Verifica se essa mesma cotação já está
+            # vinculada a uma operação ainda aberta.
             cursor.execute(
                 """
                 SELECT
@@ -906,7 +916,7 @@ def criar_operacao_com_cotacao(
                 WHERE
                     o.conversation_id = %s
                     AND oq.quote_id = %s
-                    AND o.status = 'created'
+                    AND o.status NOT IN ('completed', 'cancelled')
                 ORDER BY o.id DESC
                 LIMIT 1;
                 """,
@@ -921,6 +931,28 @@ def criar_operacao_com_cotacao(
             if existente:
                 return existente[0], existente[1]
 
+            # Verifica se existe qualquer outra operação aberta.
+            cursor.execute(
+                """
+                SELECT id
+                FROM operations
+                WHERE
+                    conversation_id = %s
+                    AND status NOT IN ('completed', 'cancelled')
+                ORDER BY id DESC
+                LIMIT 1;
+                """,
+                (conversation_id,)
+            )
+
+            operacao_aberta = cursor.fetchone()
+
+            if operacao_aberta:
+                raise OperacaoAbertaError(
+                    "El cliente ya tiene una operación pendiente."
+                )
+
+            # Não existe operação aberta: pode criar uma nova.
             cursor.execute(
                 """
                 INSERT INTO operations (
@@ -952,7 +984,7 @@ def criar_operacao_com_cotacao(
             vinculo_id = cursor.fetchone()[0]
 
     return operation_id, vinculo_id
-
+    
 
 def atualizar_status_operacao(
     operation_id,
