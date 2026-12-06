@@ -339,6 +339,23 @@ def teclado_atendimento_manual():
     }
 
 
+def teclado_direcao_cotacao_manual():
+    """
+    Menu para escolher a direção da cotação
+    sem sair do atendimento manual.
+    """
+
+    return {
+        "keyboard": [
+            [{"text": "🇧🇷➡️🇻🇪 Cotización Brasil → Venezuela"}],
+            [{"text": "🇻🇪➡️🇧🇷 Cotización Venezuela → Brasil"}],
+            [{"text": "🔙 Volver a la atención"}]
+        ],
+        "resize_keyboard": True,
+        "one_time_keyboard": False
+    }
+
+
 def teclado_brasil_venezuela_manual():
     """
     Menu de calculadoras Brasil → Venezuela
