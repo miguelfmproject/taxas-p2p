@@ -249,11 +249,14 @@ def obter_dados_conversa(conversation_id):
         "status": resultado[3],
         "created_at": resultado[4],
         "quote_flow_active": resultado[5],
-        "telegram_user_id": resultado[6],
-        "username": resultado[7],
-        "first_name": resultado[8],
-        "last_name": resultado[9],
-        "phone": resultado[10]
+        "quote_flow_stage": resultado[6],
+        "quote_flow_direction": resultado[7],
+        "quote_flow_calculator": resultado[8],
+        "telegram_user_id": resultado[9],
+        "username": resultado[10],
+        "first_name": resultado[11],
+        "last_name": resultado[12],
+        "phone": resultado[13]
     }
 
 
