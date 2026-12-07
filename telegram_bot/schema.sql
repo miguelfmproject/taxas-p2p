@@ -225,7 +225,6 @@ CREATE TABLE IF NOT EXISTS payment_records (
             OR (
                 amount_received IS NOT NULL
                 AND currency IS NOT NULL
-                AND quote_id IS NOT NULL
                 AND confirmed_at IS NOT NULL
                 AND confirmed_by IS NOT NULL
                 AND calculation_snapshot IS NOT NULL
