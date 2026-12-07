@@ -233,6 +233,27 @@ CREATE TABLE IF NOT EXISTS payment_records (
 );
 
 
+-- Atualiza a restrição em bancos já existentes.
+-- A coluna quote_id deixa de ser obrigatória
+-- para recebimentos confirmados.
+
+ALTER TABLE payment_records
+    DROP CONSTRAINT IF EXISTS payment_records_confirmed_check;
+
+ALTER TABLE payment_records
+    ADD CONSTRAINT payment_records_confirmed_check
+    CHECK (
+        status <> 'confirmed'
+        OR (
+            amount_received IS NOT NULL
+            AND currency IS NOT NULL
+            AND confirmed_at IS NOT NULL
+            AND confirmed_by IS NOT NULL
+            AND calculation_snapshot IS NOT NULL
+        )
+    );
+
+
 -- ============================================================
 -- ASSOCIAÇÃO ENTRE RECEBIMENTOS E COTAÇÕES
 -- ============================================================
