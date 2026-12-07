@@ -179,9 +179,39 @@ class TelegramWebhookHandler(BaseHTTPRequestHandler):
 
                     if conversa and conversa["status"] == "manual":
 
-                        processar_mensagem_manual(
-                            mensagem
-                        )
+                        texto = mensagem.get("text")
+
+                        # Fotos e documentos permanecem
+                        # no registro manual de mensagens.
+                        if mensagem.get("photo") or mensagem.get("document"):
+
+                            processar_mensagem_manual(mensagem)
+
+                        elif texto is not None:
+
+                            if mensagem_pertence_ao_fluxo_cotacao(
+                                texto.strip(),
+                                chat_id,
+                                conversa
+                            ):
+
+                                print(
+                                    f"Mensagem encaminhada ao fluxo "
+                                    f"de cotação manual: {chat_id}"
+                                )
+
+                                processar_mensagem(
+                                    chat_id,
+                                    texto
+                                )
+
+                            else:
+
+                                processar_mensagem_manual(mensagem)
+
+                        else:
+
+                            processar_mensagem_manual(mensagem)
 
                         self.send_response(200)
                         self.end_headers()
