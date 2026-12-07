@@ -180,6 +180,21 @@ def recuperar_ultima_cotacao_cliente(chat_id):
     if not conversa_id:
         return None
 
+    conversa = obter_dados_conversa(conversa_id)
+
+    if not conversa:
+        return None
+
+    # No atendimento manual, só recuperar uma cotação
+    # quando o fluxo estiver marcado como cotação disponível.
+    if conversa.get("status") == "manual":
+
+        if (
+            not conversa.get("quote_flow_active")
+            or conversa.get("quote_flow_stage") != "quote_available"
+        ):
+            return None
+
     cotacao = obter_ultima_cotacao(conversa_id)
 
     if not cotacao:
