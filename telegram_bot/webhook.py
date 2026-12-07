@@ -26,6 +26,50 @@ from decimal import Decimal, InvalidOperation
 
 PORT = int(os.environ.get("PORT", "8080"))
 
+def mensagem_pertence_ao_fluxo_cotacao(texto, chat_id, conversa):
+    """
+    Permite encaminhar ao bot somente mensagens pertencentes
+    ao fluxo de cotação durante o atendimento manual.
+
+    Mensagens comuns continuam sendo registradas como pendentes.
+    """
+
+    if not conversa or not conversa.get("quote_flow_active"):
+        return False
+
+    comandos_cotacao = {
+        "💱 Nueva cotización",
+        "🇧🇷➡️🇻🇪 Cotización Brasil → Venezuela",
+        "🇻🇪➡️🇧🇷 Cotización Venezuela → Brasil",
+        "💵 Reais a enviar para VZLA",
+        "💵 Dólar BCV a recibir en VZLA",
+        "🇻🇪 Bolívares a recibir en VZLA",
+        "💵 Equivalente en Dólares BCV a convertir en Reais",
+        "🇻🇪 Bolívares a enviar desde Vzla",
+        "🇧🇷 Reais a recibir en Brasil",
+        "💳 Ver datos para pagar",
+        "🔙 Volver a la atención"
+    }
+
+    if texto in comandos_cotacao:
+        return True
+
+    cliente = clientes.get(chat_id)
+
+    if not cliente or cliente.get("etapa") != "aguardando_valor":
+        return False
+
+    try:
+
+        valor = converter_entrada_decimal(texto)
+
+        numero = Decimal(valor)
+
+        return numero.is_finite() and numero > 0
+
+    except (InvalidOperation, ValueError, TypeError):
+        return False
+        
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
 WEBHOOK_SECRET = os.environ.get("TELEGRAM_WEBHOOK_SECRET")
 WEBHOOK_URL = os.environ.get("TELEGRAM_WEBHOOK_URL")
