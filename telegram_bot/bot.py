@@ -468,6 +468,17 @@ def pedir_valor(chat_id, calculadora):
         "direcao": direcao
     }
 
+    if cotacao_manual_ativa(chat_id):
+
+        conversa_id = obter_conversa_por_chat_id(chat_id)
+
+        atualizar_estado_fluxo_cotacao(
+            conversa_id,
+            stage="awaiting_value",
+            direction=direcao,
+            calculator=calculadora
+        )
+        
     if calculadora == 1:
         texto = (
             "💵 *Brasil » Venezuela Reais a enviar*\n\n"
