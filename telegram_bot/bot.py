@@ -1222,7 +1222,17 @@ def processar_mensagem(chat_id, texto):
             "etapa": "menu",
             "direcao": "brasil_venezuela"
         }
+        
+        if cotacao_manual_ativa(chat_id):
 
+            conversa_id = obter_conversa_por_chat_id(chat_id)
+
+            atualizar_estado_fluxo_cotacao(
+                conversa_id,
+                stage="awaiting_calculator",
+                direction="brasil_venezuela"
+    )
+            
         if cotacao_manual_ativa(chat_id):
 
             teclado = teclado_brasil_venezuela_manual()
