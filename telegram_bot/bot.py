@@ -1100,9 +1100,29 @@ def processar_mensagem(chat_id, texto):
                 actor_type="bot"
             )
 
+            # ------------------------------------------------
+            # ENCERRAR FLUXO DE COTAÇÃO
+            # E RESTAURAR O TECLADO DE ATENDIMENTO MANUAL
+            # ------------------------------------------------
+
+            atualizar_fluxo_cotacao(
+                conversa_id,
+                False
+            )
+
+            clientes.pop(chat_id, None)
+
+            enviar_mensagem(
+                chat_id,
+                "✅ Los datos de pago fueron enviados. "
+                "Ahora puedes enviar el comprobante y los datos "
+                "de la persona que recibirá el dinero.",
+                teclado_atendimento_manual()
+            )
+
             print(
-                f"Conversa {conversa_id} transferida "
-                f"para atendimento manual."
+                f"Conversa {conversa_id} permanece em "
+                f"atendimento manual. Fluxo de cotação encerrado."
             )
 
         except OperacaoAbertaError as erro:
