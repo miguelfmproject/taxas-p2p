@@ -340,6 +340,26 @@ def teclado_atendimento_manual():
     }
 
 
+def cotacao_manual_ativa(chat_id):
+    """
+    Verifica se a conversa está em atendimento manual
+    e se o fluxo de cotação está ativo.
+    """
+
+    conversa_id = obter_conversa_por_chat_id(chat_id)
+
+    if not conversa_id:
+        return False
+
+    conversa = obter_dados_conversa(conversa_id)
+
+    return bool(
+        conversa
+        and conversa["status"] == "manual"
+        and conversa["quote_flow_active"]
+    )
+
+
 def teclado_direcao_cotacao_manual():
     """
     Menu para escolher a direção da cotação
