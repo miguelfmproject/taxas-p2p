@@ -301,6 +301,74 @@ def atualizar_fluxo_cotacao(
     return resultado[0]
 
 
+def atualizar_estado_fluxo_cotacao(
+    conversation_id,
+    stage,
+    direction=None,
+    calculator=None
+):
+    """
+    Salva a etapa atual da cotação manual
+    para permitir recuperar o fluxo após reinicializações.
+    """
+
+    etapas_validas = (
+        "awaiting_direction",
+        "awaiting_calculator",
+        "awaiting_value",
+        "quote_available"
+    )
+
+    direcoes_validas = (
+        "brasil_venezuela",
+        "venezuela_brasil"
+    )
+
+    if stage not in etapas_validas:
+        raise ValueError("Etapa do fluxo de cotação inválida.")
+
+    if direction is not None and direction not in direcoes_validas:
+        raise ValueError("Direção da cotação inválida.")
+
+    if calculator is not None:
+        if (
+            not isinstance(calculator, int)
+            or isinstance(calculator, bool)
+            or calculator not in (1, 2, 3, 4, 5, 6)
+        ):
+            raise ValueError("Calculadora inválida.")
+
+    sql = """
+        UPDATE conversations
+        SET
+            quote_flow_stage = %s,
+            quote_flow_direction = %s,
+            quote_flow_calculator = %s,
+            updated_at = NOW()
+        WHERE id = %s
+        RETURNING id;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(
+                sql,
+                (
+                    stage,
+                    direction,
+                    calculator,
+                    conversation_id
+                )
+            )
+
+            resultado = cursor.fetchone()
+
+    if not resultado:
+        raise ValueError("Conversa não encontrada.")
+
+    return resultado[0]
+
+
 def atualizar_status_conversa(
     conversation_id,
     status
