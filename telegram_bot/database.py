@@ -1502,6 +1502,112 @@ def atualizar_recebimento(
     return resultado[0]
 
 
+def vincular_cotacao_recebimento(
+    payment_record_id,
+    quote_id
+):
+    """
+    Associa uma cotação a um comprovante.
+
+    Permite:
+    - Um comprovante associado a várias cotações.
+    - Uma cotação associada a vários comprovantes.
+
+    A cotação precisa estar vinculada à mesma operação
+    do comprovante.
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+
+            cursor.execute(
+                """
+                SELECT
+                    p.id,
+                    p.operation_id
+                FROM payment_records p
+                WHERE p.id = %s
+                FOR UPDATE;
+                """,
+                (payment_record_id,)
+            )
+
+            recebimento = cursor.fetchone()
+
+            if not recebimento:
+                raise ValueError("Recebimento não encontrado.")
+
+            operation_id = recebimento[1]
+
+            cursor.execute(
+                """
+                SELECT oq.quote_id
+                FROM operation_quotes oq
+                INNER JOIN quotes q
+                    ON q.id = oq.quote_id
+                WHERE
+                    oq.operation_id = %s
+                    AND oq.quote_id = %s
+                    AND q.quote_kind = 'customer';
+                """,
+                (
+                    operation_id,
+                    quote_id
+                )
+            )
+
+            cotacao = cursor.fetchone()
+
+            if not cotacao:
+                raise ValueError(
+                    "A cotação não está vinculada "
+                    "à operação desse comprovante."
+                )
+
+            cursor.execute(
+                """
+                INSERT INTO payment_record_quotes (
+                    payment_record_id,
+                    quote_id
+                )
+                VALUES (%s, %s)
+                ON CONFLICT (
+                    payment_record_id,
+                    quote_id
+                )
+                DO NOTHING
+                RETURNING id;
+                """,
+                (
+                    payment_record_id,
+                    quote_id
+                )
+            )
+
+            resultado = cursor.fetchone()
+
+            if resultado:
+                return resultado[0]
+
+            cursor.execute(
+                """
+                SELECT id
+                FROM payment_record_quotes
+                WHERE
+                    payment_record_id = %s
+                    AND quote_id = %s;
+                """,
+                (
+                    payment_record_id,
+                    quote_id
+                )
+            )
+
+            existente = cursor.fetchone()
+
+            return existente[0]
+
+
 def vincular_recotacao_recebimento(
     payment_record_id,
     recalculated_quote_id
