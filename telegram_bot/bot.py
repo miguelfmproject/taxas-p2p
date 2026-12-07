@@ -752,6 +752,12 @@ def processar_mensagem(chat_id, texto):
                 True
             )
 
+            
+            atualizar_estado_fluxo_cotacao(
+                conversa_id,
+                stage="awaiting_direction"
+            )
+            
             clientes.pop(chat_id, None)
 
             enviar_mensagem(
