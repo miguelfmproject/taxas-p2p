@@ -235,6 +235,30 @@ CREATE TABLE IF NOT EXISTS payment_records (
 
 
 -- ============================================================
+-- ASSOCIAÇÃO ENTRE RECEBIMENTOS E COTAÇÕES
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS payment_record_quotes (
+    id BIGSERIAL PRIMARY KEY,
+
+    payment_record_id BIGINT NOT NULL
+        REFERENCES payment_records(id)
+        ON DELETE CASCADE,
+
+    quote_id BIGINT NOT NULL
+        REFERENCES quotes(id),
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT payment_record_quotes_unique
+        UNIQUE (payment_record_id, quote_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_payment_record_quotes_quote_id
+    ON payment_record_quotes(quote_id);
+
+
+-- ============================================================
 -- 7. MENSAGENS
 -- ============================================================
 
