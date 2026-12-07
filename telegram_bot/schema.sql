@@ -51,6 +51,15 @@ ALTER TABLE conversations
     ADD COLUMN IF NOT EXISTS quote_flow_active BOOLEAN
     NOT NULL DEFAULT FALSE;
 
+ALTER TABLE conversations
+    ADD COLUMN IF NOT EXISTS quote_flow_stage VARCHAR(40);
+
+ALTER TABLE conversations
+    ADD COLUMN IF NOT EXISTS quote_flow_direction VARCHAR(30);
+
+ALTER TABLE conversations
+    ADD COLUMN IF NOT EXISTS quote_flow_calculator INTEGER;
+
 
 -- ============================================================
 -- 3. OPERAÇÕES
