@@ -1765,7 +1765,7 @@ def confirmar_recebimento(
     A confirmação exige:
     - Valor recebido.
     - Moeda.
-    - Cotação de referência.
+    - Pelo menos uma cotação associada.
     - Resultado do cálculo.
     - Identificação do administrador.
     """
@@ -1776,7 +1776,7 @@ def confirmar_recebimento(
         )
 
     sql = """
-        UPDATE payment_records
+        UPDATE payment_records p
         SET
             status = 'confirmed',
             confirmed_by = %s,
@@ -1784,13 +1784,18 @@ def confirmar_recebimento(
             updated_at = NOW()
 
         WHERE
-            id = %s
-            AND amount_received IS NOT NULL
-            AND currency IS NOT NULL
-            AND quote_id IS NOT NULL
-            AND calculation_snapshot IS NOT NULL
+            p.id = %s
+            AND p.status <> 'confirmed'
+            AND p.amount_received IS NOT NULL
+            AND p.currency IS NOT NULL
+            AND p.calculation_snapshot IS NOT NULL
+            AND EXISTS (
+                SELECT 1
+                FROM payment_record_quotes prq
+                WHERE prq.payment_record_id = p.id
+            )
 
-        RETURNING id;
+        RETURNING p.id;
     """
 
     with obter_conexao() as conexao:
@@ -1808,7 +1813,8 @@ def confirmar_recebimento(
     if not resultado:
         raise ValueError(
             "Não foi possível confirmar o recebimento. "
-            "Verifique se todos os dados foram preenchidos."
+            "Verifique se os dados estão preenchidos "
+            "e se existe pelo menos uma cotação associada."
         )
 
     return resultado[0]
