@@ -204,6 +204,24 @@ class TelegramWebhookHandler(BaseHTTPRequestHandler):
                                 conversa
                             ):
 
+                                # Registrar a mensagem recebida
+                                # no histórico da conversa.
+
+                                mensagem_id = salvar_mensagem(
+                                    conversation_id=conversa_id,
+                                    telegram_message_id=mensagem.get("message_id"),
+                                    direction="incoming",
+                                    message_type="text",
+                                    content=texto,
+                                    sender_type="customer",
+                                    sender_telegram_user_id=telegram_user_id
+                                )
+
+                                print(
+                                    f"Mensagem {mensagem_id} registrada "
+                                    f"no histórico da cotação manual."
+                                )
+
                                 print(
                                     f"Mensagem encaminhada ao fluxo "
                                     f"de cotação manual: {chat_id}"
