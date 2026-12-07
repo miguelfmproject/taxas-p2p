@@ -278,6 +278,22 @@ def atualizar_fluxo_cotacao(
         UPDATE conversations
         SET
             quote_flow_active = %s,
+
+            quote_flow_stage = CASE
+                WHEN %s = FALSE THEN NULL
+                ELSE quote_flow_stage
+            END,
+
+            quote_flow_direction = CASE
+                WHEN %s = FALSE THEN NULL
+                ELSE quote_flow_direction
+            END,
+
+            quote_flow_calculator = CASE
+                WHEN %s = FALSE THEN NULL
+                ELSE quote_flow_calculator
+            END,
+
             updated_at = NOW()
         WHERE id = %s
         RETURNING id;
