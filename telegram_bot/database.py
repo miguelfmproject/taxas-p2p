@@ -1387,24 +1387,25 @@ def atualizar_recebimento(
     payment_record_id,
     amount_received,
     currency,
-    quote_id,
-    calculation_snapshot,
+    quote_ids=None,
+    calculation_snapshot=None,
     reference_type=None,
     reference_text=None,
-    notes=None
+    notes=None,
+    quote_id=None
 ):
     """
     Registra os dados analisados por Miguel.
 
-    amount_received:
-        Valor digitado por Miguel.
+    quote_ids:
+        Lista de cotações associadas ao recebimento.
 
     quote_id:
-        Cotação usada como referência das taxas.
+        Parâmetro antigo, mantido temporariamente
+        para compatibilidade com chamadas existentes.
 
     calculation_snapshot:
-        Resultado calculado com o valor recebido
-        e as taxas da cotação escolhida.
+        Resultado do cálculo realizado para o recebimento.
     """
 
     if amount_received is None or amount_received <= 0:
@@ -1415,6 +1416,43 @@ def atualizar_recebimento(
 
     if not calculation_snapshot:
         raise ValueError("O resultado do cálculo deve ser informado.")
+
+    # Compatibilidade temporária com chamadas antigas.
+    if quote_ids is None:
+        if quote_id is not None:
+            quote_ids = [quote_id]
+        else:
+            raise ValueError(
+                "É necessário informar pelo menos uma cotação."
+            )
+    elif quote_id is not None:
+        raise ValueError(
+            "Informe quote_ids ou quote_id, não ambos."
+        )
+
+    if isinstance(quote_ids, (int, str)):
+        quote_ids = [quote_ids]
+
+    if not isinstance(quote_ids, (list, tuple, set)):
+        raise ValueError("A lista de cotações é inválida.")
+
+    cotacoes = list(quote_ids)
+
+    if not cotacoes:
+        raise ValueError(
+            "É necessário informar pelo menos uma cotação."
+        )
+
+    if any(
+        isinstance(cotacao_id, bool)
+        or not isinstance(cotacao_id, int)
+        or cotacao_id <= 0
+        for cotacao_id in cotacoes
+    ):
+        raise ValueError("Um ou mais IDs de cotação são inválidos.")
+
+    # Remove IDs repetidos, preservando a ordem.
+    cotacoes = list(dict.fromkeys(cotacoes))
 
     snapshot_json = converter_jsonb(calculation_snapshot)
 
@@ -1449,26 +1487,40 @@ def atualizar_recebimento(
                     "Não é permitido alterar seus dados."
                 )
 
+            # Confere se TODAS as cotações pertencem
+            # à mesma operação e são cotações de cliente.
             cursor.execute(
                 """
-                SELECT id
-                FROM quotes
+                SELECT oq.quote_id
+                FROM operation_quotes oq
+                INNER JOIN quotes q
+                    ON q.id = oq.quote_id
                 WHERE
-                    id = %s
-                    AND conversation_id = %s;
+                    oq.operation_id = %s
+                    AND oq.quote_id = ANY(%s)
+                    AND q.quote_kind = 'customer';
                 """,
                 (
-                    quote_id,
-                    conversation_id
+                    operation_id,
+                    cotacoes
                 )
             )
 
-            if not cursor.fetchone():
+            cotacoes_validas = {
+                resultado[0]
+                for resultado in cursor.fetchall()
+            }
+
+            if cotacoes_validas != set(cotacoes):
                 raise ValueError(
-                    "A cotação escolhida não pertence "
-                    "à conversa dessa operação."
+                    "Uma ou mais cotações não estão vinculadas "
+                    "à operação desse comprovante."
                 )
 
+            # Atualiza os dados do recebimento.
+            # quote_id permanece temporariamente como referência
+            # à primeira cotação, até removermos essa dependência
+            # dos demais pontos do sistema.
             cursor.execute(
                 """
                 UPDATE payment_records
@@ -1488,7 +1540,7 @@ def atualizar_recebimento(
                 (
                     amount_received,
                     currency,
-                    quote_id,
+                    cotacoes[0],
                     snapshot_json,
                     reference_type,
                     reference_text,
@@ -1498,6 +1550,27 @@ def atualizar_recebimento(
             )
 
             resultado = cursor.fetchone()
+
+            # Registra todas as associações sem duplicá-las.
+            for cotacao_id in cotacoes:
+                cursor.execute(
+                    """
+                    INSERT INTO payment_record_quotes (
+                        payment_record_id,
+                        quote_id
+                    )
+                    VALUES (%s, %s)
+                    ON CONFLICT (
+                        payment_record_id,
+                        quote_id
+                    )
+                    DO NOTHING;
+                    """,
+                    (
+                        payment_record_id,
+                        cotacao_id
+                    )
+                )
 
     return resultado[0]
 
