@@ -1196,11 +1196,19 @@ def processar_mensagem(chat_id, texto):
             "direcao": "brasil_venezuela"
         }
 
+        if cotacao_manual_ativa(chat_id):
+
+            teclado = teclado_brasil_venezuela_manual()
+
+        else:
+
+            teclado = teclado_brasil_venezuela()
+
         enviar_mensagem(
             chat_id,
             "🇧🇷➡️🇻🇪 *Brasil → Venezuela*\n\n"
             "Selecciona el tipo de cotización:",
-            teclado_brasil_venezuela()
+            teclado
         )
 
         return True
