@@ -17,9 +17,12 @@ from telegram_bot.database import (
 from telegram_bot.bot import (
     processar_mensagem,
     processar_mensagem_manual,
-    processar_comprovante
+    processar_comprovante,
+    clientes,
+    converter_entrada_decimal
 )
 
+from decimal import Decimal, InvalidOperation
 
 PORT = int(os.environ.get("PORT", "8080"))
 
