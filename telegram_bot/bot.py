@@ -665,7 +665,16 @@ def processar_calculo(chat_id, texto):
                     f"Cotação {cotacao_id} registrada no PostgreSQL."
                 )
                 cliente["ultima_cotacao_id"] = cotacao_id
+                
+                if cotacao_manual_ativa(chat_id):
 
+                    atualizar_estado_fluxo_cotacao(
+                        conversa_id,
+                        stage="quote_available",
+                        direction=cliente["direcao"],
+                        calculator=calculadora
+                )
+                    
             else:
 
                 print(
