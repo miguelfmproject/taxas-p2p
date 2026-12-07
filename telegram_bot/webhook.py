@@ -65,6 +65,35 @@ def mensagem_pertence_ao_fluxo_cotacao(texto, chat_id, conversa):
 
     cliente = clientes.get(chat_id)
 
+    # Recuperar o estado da calculadora após reinicialização do bot.
+    if (
+        not cliente
+        and conversa.get("quote_flow_stage") == "awaiting_value"
+    ):
+
+        direcao = conversa.get("quote_flow_direction")
+        calculadora = conversa.get("quote_flow_calculator")
+
+        if (
+            direcao in ("brasil_venezuela", "venezuela_brasil")
+            and isinstance(calculadora, int)
+            and not isinstance(calculadora, bool)
+            and 1 <= calculadora <= 6
+            and (
+                (calculadora <= 3 and direcao == "brasil_venezuela")
+                or
+                (calculadora >= 4 and direcao == "venezuela_brasil")
+            )
+        ):
+
+            clientes[chat_id] = {
+                "etapa": "aguardando_valor",
+                "direcao": direcao,
+                "calculadora": calculadora
+            }
+
+            cliente = clientes[chat_id]
+
     if not cliente or cliente.get("etapa") != "aguardando_valor":
         return False
 
