@@ -672,9 +672,17 @@ def processar_calculo(chat_id, texto):
 
         if cliente.get("ultima_cotacao_id"):
 
-            teclado = teclado_cotacao_disponivel(
-                cliente["direcao"]
-            )
+            if cotacao_manual_ativa(chat_id):
+
+                teclado = teclado_cotacao_manual(
+                    cliente["direcao"]
+                )
+
+            else:
+
+                teclado = teclado_cotacao_disponivel(
+                    cliente["direcao"]
+                )
 
         else:
 
