@@ -996,7 +996,7 @@ def criar_operacao_com_cotacao(
             if existente:
                 return existente[0], existente[1]
 
-            # Verifica se existe qualquer outra operação aberta.
+            # Verifica se existe qualquer operação aberta.
             cursor.execute(
                 """
                 SELECT id
@@ -1013,9 +1013,28 @@ def criar_operacao_com_cotacao(
             operacao_aberta = cursor.fetchone()
 
             if operacao_aberta:
-                raise OperacaoAbertaError(
-                    "El cliente ya tiene una operación pendiente."
+
+                operation_id = operacao_aberta[0]
+
+                # Vincula a nova cotação à operação existente.
+                cursor.execute(
+                    """
+                    INSERT INTO operation_quotes (
+                        operation_id,
+                        quote_id
+                    )
+                    VALUES (%s, %s)
+                    RETURNING id;
+                    """,
+                    (
+                        operation_id,
+                        quote_id
+                    )
                 )
+
+                vinculo_id = cursor.fetchone()[0]
+
+                return operation_id, vinculo_id
 
             # Não existe operação aberta: pode criar uma nova.
             cursor.execute(
