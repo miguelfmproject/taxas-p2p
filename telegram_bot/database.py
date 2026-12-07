@@ -305,6 +305,9 @@ def atualizar_fluxo_cotacao(
                 sql,
                 (
                     ativo,
+                    ativo,
+                    ativo,
+                    ativo,
                     conversation_id
                 )
             )
