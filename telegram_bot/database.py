@@ -1886,28 +1886,38 @@ def obter_recebimento(payment_record_id):
 
 def listar_recebimentos_operacao(operation_id):
     """
-    Lista todos os recebimentos de uma operação.
+    Lista todos os recebimentos de uma operação,
+    incluindo todas as cotações associadas.
     Permite múltiplos pagamentos parciais.
     """
 
     sql = """
         SELECT
-            id,
-            quote_id,
-            amount_received,
-            currency,
-            reference_type,
-            reference_text,
-            status,
-            calculation_snapshot,
-            recalculated_quote_id,
-            confirmed_by,
-            confirmed_at,
-            notes,
-            created_at
-        FROM payment_records
-        WHERE operation_id = %s
-        ORDER BY created_at ASC, id ASC;
+            p.id,
+            p.quote_id,
+
+            ARRAY(
+                SELECT prq.quote_id
+                FROM payment_record_quotes prq
+                WHERE prq.payment_record_id = p.id
+                ORDER BY prq.quote_id
+            ) AS quote_ids,
+
+            p.amount_received,
+            p.currency,
+            p.reference_type,
+            p.reference_text,
+            p.status,
+            p.calculation_snapshot,
+            p.recalculated_quote_id,
+            p.confirmed_by,
+            p.confirmed_at,
+            p.notes,
+            p.created_at
+
+        FROM payment_records p
+        WHERE p.operation_id = %s
+        ORDER BY p.created_at ASC, p.id ASC;
     """
 
     with obter_conexao() as conexao:
@@ -1919,17 +1929,18 @@ def listar_recebimentos_operacao(operation_id):
         {
             "id": r[0],
             "quote_id": r[1],
-            "amount_received": r[2],
-            "currency": r[3],
-            "reference_type": r[4],
-            "reference_text": r[5],
-            "status": r[6],
-            "calculation_snapshot": r[7],
-            "recalculated_quote_id": r[8],
-            "confirmed_by": r[9],
-            "confirmed_at": r[10],
-            "notes": r[11],
-            "created_at": r[12]
+            "quote_ids": r[2],
+            "amount_received": r[3],
+            "currency": r[4],
+            "reference_type": r[5],
+            "reference_text": r[6],
+            "status": r[7],
+            "calculation_snapshot": r[8],
+            "recalculated_quote_id": r[9],
+            "confirmed_by": r[10],
+            "confirmed_at": r[11],
+            "notes": r[12],
+            "created_at": r[13]
         }
         for r in resultados
     ]
