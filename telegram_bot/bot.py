@@ -1754,10 +1754,54 @@ def main():
 
                     if conversa and conversa["status"] == "manual":
 
+                        # Fotos e documentos permanecem no atendimento manual.
+                        if mensagem.get("photo") or mensagem.get("document"):
+
+                            processar_mensagem_manual(mensagem)
+
+                            continue
+
+                        # O botão de nova cotação deve iniciar o fluxo do bot.
+                        if texto == "💱 Nueva cotización":
+
+                            processar_mensagem(chat_id, texto)
+
+                            continue
+
+                        # Verifica se o fluxo de cotação está ativo.
+                        if conversa.get("quote_flow_active"):
+
+                            etapa_cotacao = conversa.get("quote_flow_stage")
+
+                            comandos_cotacao = {
+                                "🇧🇷➡️🇻🇪 Cotización Brasil → Venezuela",
+                                "🇻🇪➡️🇧🇷 Cotización Venezuela → Brasil",
+                                "💵 Reais a enviar para VZLA",
+                                "💵 Dólar BCV a recibir en VZLA",
+                                "🇻🇪 Bolívares a recibir en VZLA",
+                                "💵 Equivalente en Dólares BCV a convertir en Reais",
+                                "🇻🇪 Bolívares a enviar desde Vzla",
+                                "🇧🇷 Reais a recibir en Brasil",
+                                "💳 Ver datos para pagar",
+                                "🔙 Volver a la atención"
+                            }
+
+                            # Comandos reconhecidos ou valor solicitado
+                            # pela calculadora seguem para o processamento do bot.
+                            if (
+                                texto in comandos_cotacao
+                                or etapa_cotacao == "awaiting_value"
+                            ):
+
+                                processar_mensagem(chat_id, texto)
+
+                                continue
+
+                        # Mensagens comuns continuam no atendimento manual.
                         processar_mensagem_manual(mensagem)
 
                         continue
-
+                        
                 except Exception as erro:
 
                     print(
