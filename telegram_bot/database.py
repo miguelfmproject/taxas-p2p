@@ -1822,28 +1822,38 @@ def confirmar_recebimento(
 
 def obter_recebimento(payment_record_id):
     """
-    Recupera um recebimento específico.
+    Recupera um recebimento específico,
+    incluindo todas as cotações associadas.
     """
 
     sql = """
         SELECT
-            id,
-            operation_id,
-            quote_id,
-            amount_received,
-            currency,
-            reference_type,
-            reference_text,
-            status,
-            calculation_snapshot,
-            recalculated_quote_id,
-            confirmed_by,
-            confirmed_at,
-            notes,
-            created_at,
-            updated_at
-        FROM payment_records
-        WHERE id = %s;
+            p.id,
+            p.operation_id,
+            p.quote_id,
+
+            ARRAY(
+                SELECT prq.quote_id
+                FROM payment_record_quotes prq
+                WHERE prq.payment_record_id = p.id
+                ORDER BY prq.quote_id
+            ) AS quote_ids,
+
+            p.amount_received,
+            p.currency,
+            p.reference_type,
+            p.reference_text,
+            p.status,
+            p.calculation_snapshot,
+            p.recalculated_quote_id,
+            p.confirmed_by,
+            p.confirmed_at,
+            p.notes,
+            p.created_at,
+            p.updated_at
+
+        FROM payment_records p
+        WHERE p.id = %s;
     """
 
     with obter_conexao() as conexao:
@@ -1858,18 +1868,19 @@ def obter_recebimento(payment_record_id):
         "id": resultado[0],
         "operation_id": resultado[1],
         "quote_id": resultado[2],
-        "amount_received": resultado[3],
-        "currency": resultado[4],
-        "reference_type": resultado[5],
-        "reference_text": resultado[6],
-        "status": resultado[7],
-        "calculation_snapshot": resultado[8],
-        "recalculated_quote_id": resultado[9],
-        "confirmed_by": resultado[10],
-        "confirmed_at": resultado[11],
-        "notes": resultado[12],
-        "created_at": resultado[13],
-        "updated_at": resultado[14]
+        "quote_ids": resultado[3],
+        "amount_received": resultado[4],
+        "currency": resultado[5],
+        "reference_type": resultado[6],
+        "reference_text": resultado[7],
+        "status": resultado[8],
+        "calculation_snapshot": resultado[9],
+        "recalculated_quote_id": resultado[10],
+        "confirmed_by": resultado[11],
+        "confirmed_at": resultado[12],
+        "notes": resultado[13],
+        "created_at": resultado[14],
+        "updated_at": resultado[15]
     }
 
 
