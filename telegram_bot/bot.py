@@ -1053,9 +1053,8 @@ def processar_mensagem(chat_id, texto):
             # CRIAR OU REUTILIZAR OPERAÇÃO
             # ------------------------------------------------
 
-            operation_id, vinculo_id = criar_operacao_com_cotacao(
-                conversa_id,
-                cliente["ultima_cotacao_id"]
+            operation_id, quote_ids = criar_operacao_com_cotacoes_recentes(
+                conversa_id
             )
 
             # ------------------------------------------------
