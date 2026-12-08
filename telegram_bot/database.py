@@ -1161,7 +1161,115 @@ def criar_operacao_com_cotacao(
             vinculo_id = cursor.fetchone()[0]
 
     return operation_id, vinculo_id
-    
+
+
+def criar_operacao_com_cotacoes_recentes(conversation_id):
+    """
+    Cria ou reutiliza uma operação e vincula
+    todas as cotações normais dos últimos 24 horas.
+
+    Retorna:
+        operation_id, quote_ids
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+
+            # Bloqueia a conversa durante a operação.
+            cursor.execute(
+                """
+                SELECT id
+                FROM conversations
+                WHERE id = %s
+                FOR UPDATE;
+                """,
+                (conversation_id,)
+            )
+
+            conversa = cursor.fetchone()
+
+            if not conversa:
+                raise ValueError("Conversa não encontrada.")
+
+            # Busca todas as cotações normais
+            # criadas nas últimas 24 horas.
+            cursor.execute(
+                """
+                SELECT id
+                FROM quotes
+                WHERE
+                    conversation_id = %s
+                    AND quote_kind = 'customer'
+                    AND created_at >= NOW() - INTERVAL '24 hours'
+                ORDER BY created_at ASC, id ASC;
+                """,
+                (conversation_id,)
+            )
+
+            cotacoes = cursor.fetchall()
+
+            if not cotacoes:
+                raise ValueError(
+                    "Não existem cotações normais "
+                    "nas últimas 24 horas."
+                )
+
+            quote_ids = [r[0] for r in cotacoes]
+
+            # Procura uma operação ainda aberta.
+            cursor.execute(
+                """
+                SELECT id
+                FROM operations
+                WHERE
+                    conversation_id = %s
+                    AND status NOT IN ('completed', 'cancelled')
+                ORDER BY id DESC
+                LIMIT 1;
+                """,
+                (conversation_id,)
+            )
+
+            operacao = cursor.fetchone()
+
+            if operacao:
+                operation_id = operacao[0]
+
+            else:
+                # Cria uma operação se não existir
+                # nenhuma operação aberta.
+                cursor.execute(
+                    """
+                    INSERT INTO operations (
+                        conversation_id
+                    )
+                    VALUES (%s)
+                    RETURNING id;
+                    """,
+                    (conversation_id,)
+                )
+
+                operation_id = cursor.fetchone()[0]
+
+            # Vincula todas as cotações sem duplicar.
+            cursor.executemany(
+                """
+                INSERT INTO operation_quotes (
+                    operation_id,
+                    quote_id
+                )
+                VALUES (%s, %s)
+                ON CONFLICT (operation_id, quote_id)
+                DO NOTHING;
+                """,
+                [
+                    (operation_id, quote_id)
+                    for quote_id in quote_ids
+                ]
+            )
+
+    return operation_id, quote_ids
+
 
 def atualizar_status_operacao(
     operation_id,
