@@ -677,6 +677,86 @@ def listar_mensagens_conversa(
     ]
 
 
+def listar_mensagens_pendentes(limite=20):
+    """
+    Lista mensagens recebidas de clientes que aguardam
+    análise e classificação pelo administrador.
+    """
+
+    limite = max(1, min(int(limite), 100))
+
+    sql = """
+        SELECT
+            m.id,
+            m.conversation_id,
+            m.telegram_message_id,
+            m.message_type,
+            m.content,
+            m.file_id,
+            m.file_name,
+            m.mime_type,
+            m.file_size,
+            m.operation_id,
+            m.sender_telegram_user_id,
+            m.created_at,
+            c.chat_id,
+            cu.first_name,
+            cu.last_name,
+            cu.username
+
+        FROM messages m
+
+        INNER JOIN conversations c
+            ON c.id = m.conversation_id
+
+        INNER JOIN customers cu
+            ON cu.id = c.customer_id
+
+        WHERE
+            m.direction = 'incoming'
+            AND m.sender_type = 'customer'
+            AND m.message_classification = 'pending'
+
+        ORDER BY
+            m.created_at ASC,
+            m.id ASC
+
+        LIMIT %s;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+
+            cursor.execute(
+                sql,
+                (limite,)
+            )
+
+            resultados = cursor.fetchall()
+
+    return [
+        {
+            "id": r[0],
+            "conversation_id": r[1],
+            "telegram_message_id": r[2],
+            "message_type": r[3],
+            "content": r[4],
+            "file_id": r[5],
+            "file_name": r[6],
+            "mime_type": r[7],
+            "file_size": r[8],
+            "operation_id": r[9],
+            "sender_telegram_user_id": r[10],
+            "created_at": r[11],
+            "chat_id": r[12],
+            "first_name": r[13],
+            "last_name": r[14],
+            "username": r[15]
+        }
+        for r in resultados
+    ]
+
+
 # ============================================================
 # COTAÇÕES
 # ============================================================
