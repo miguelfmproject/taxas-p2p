@@ -1659,27 +1659,29 @@ def atualizar_recebimento(
 
             resultado = cursor.fetchone()
 
-            # Registra todas as associações sem duplicá-las.
-            for cotacao_id in cotacoes:
-                cursor.execute(
-                    """
-                    INSERT INTO payment_record_quotes (
-                        payment_record_id,
-                        quote_id
-                    )
-                    VALUES (%s, %s)
-                    ON CONFLICT (
-                        payment_record_id,
-                        quote_id
-                    )
-                    DO NOTHING;
-                    """,
-                    (
-                        payment_record_id,
-                        cotacao_id
-                    )
-                )
+            # Substitui os vínculos anteriores pelas cotações selecionadas.
+            cursor.execute(
+                """
+                DELETE FROM payment_record_quotes
+                WHERE payment_record_id = %s;
+                """,
+                (payment_record_id,)
+            )
 
+            # Registra novamente todas as cotações selecionadas.
+            cursor.executemany(
+                """
+                INSERT INTO payment_record_quotes (
+                    payment_record_id,
+                    quote_id
+                )
+                VALUES (%s, %s);
+                """,
+                [
+                    (payment_record_id, cotacao_id)
+                    for cotacao_id in cotacoes
+                ]
+    )
     return resultado[0]
 
 
