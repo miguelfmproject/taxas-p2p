@@ -1571,6 +1571,91 @@ def criar_recebimento(
     return resultado[0]
 
 
+def registrar_mensagem_como_comprovante(message_id):
+    """
+    Classifica uma mensagem pendente como comprovante
+    e cria seu registro de recebimento.
+
+    As duas operações são realizadas na mesma transação.
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+
+            cursor.execute(
+                """
+                SELECT
+                    id,
+                    operation_id,
+                    message_classification,
+                    direction,
+                    sender_type
+                FROM messages
+                WHERE id = %s
+                FOR UPDATE;
+                """,
+                (message_id,)
+            )
+
+            mensagem = cursor.fetchone()
+
+            if not mensagem:
+                raise ValueError("Mensagem não encontrada.")
+
+            (
+                mensagem_id,
+                operation_id,
+                classificacao,
+                direction,
+                sender_type
+            ) = mensagem
+
+            if direction != "incoming" or sender_type != "customer":
+                raise ValueError(
+                    "A mensagem não foi enviada por um cliente."
+                )
+
+            if classificacao != "pending":
+                raise ValueError(
+                    "A mensagem não está aguardando classificação."
+                )
+
+            if not operation_id:
+                raise ValueError(
+                    "A mensagem não está vinculada a uma operação."
+                )
+
+            cursor.execute(
+                """
+                INSERT INTO payment_records (
+                    operation_id,
+                    status
+                )
+                VALUES (%s, 'reported')
+                RETURNING id;
+                """,
+                (operation_id,)
+            )
+
+            payment_record_id = cursor.fetchone()[0]
+
+            cursor.execute(
+                """
+                UPDATE messages
+                SET
+                    message_classification = 'payment_proof',
+                    payment_record_id = %s
+                WHERE id = %s;
+                """,
+                (
+                    payment_record_id,
+                    mensagem_id
+                )
+            )
+
+    return payment_record_id
+
+
 def atualizar_recebimento(
     payment_record_id,
     amount_received,
