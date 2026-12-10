@@ -1656,6 +1656,56 @@ def registrar_mensagem_como_comprovante(message_id):
     return payment_record_id
 
 
+def classificar_mensagem_pendente(message_id, classification):
+    """
+    Classifica uma mensagem pendente como dados do beneficiário
+    ou mensagem comum.
+
+    Comprovantes devem utilizar a função
+    registrar_mensagem_como_comprovante().
+    """
+
+    classificacoes_validas = (
+        "beneficiary_data",
+        "conversation"
+    )
+
+    if classification not in classificacoes_validas:
+        raise ValueError(
+            "Classificação administrativa inválida."
+        )
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+
+            cursor.execute(
+                """
+                UPDATE messages
+                SET message_classification = %s
+                WHERE
+                    id = %s
+                    AND direction = 'incoming'
+                    AND sender_type = 'customer'
+                    AND message_classification = 'pending'
+                RETURNING id;
+                """,
+                (
+                    classification,
+                    message_id
+                )
+            )
+
+            resultado = cursor.fetchone()
+
+            if not resultado:
+                raise ValueError(
+                    "Mensagem não encontrada ou não está "
+                    "aguardando classificação."
+                )
+
+    return resultado[0]
+
+
 def atualizar_recebimento(
     payment_record_id,
     amount_received,
