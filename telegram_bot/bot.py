@@ -2010,6 +2010,75 @@ def processar_comando_recebimentos(chat_id):
 )
 
 
+def processar_comando_analisar(chat_id, texto):
+
+    partes = texto.strip().split()
+
+    if len(partes) != 2:
+
+        enviar_mensagem(
+            chat_id,
+            "Formato incorreto.\n\n"
+            "Utilize:\n"
+            "/analisar ID",
+            parse_mode=None
+        )
+
+        return
+
+    identificador = partes[1]
+
+    try:
+
+        payment_record_id = int(identificador)
+
+        if payment_record_id <= 0:
+            raise ValueError
+
+    except ValueError:
+
+        enviar_mensagem(
+            chat_id,
+            "O ID do recebimento deve ser um número inteiro positivo.",
+            parse_mode=None
+        )
+
+        return
+
+    try:
+
+        iniciar_analise_recebimento(
+            payment_record_id
+        )
+
+        enviar_mensagem(
+            chat_id,
+            f"✅ Recebimento {payment_record_id} colocado em análise.",
+            parse_mode=None
+        )
+
+    except ValueError as erro:
+
+        enviar_mensagem(
+            chat_id,
+            f"⚠️ Não foi possível iniciar a análise: {erro}",
+            parse_mode=None
+        )
+
+    except Exception as erro:
+
+        print(
+            f"ERRO AO INICIAR ANÁLISE DO RECEBIMENTO "
+            f"{payment_record_id}: {erro}"
+        )
+
+        enviar_mensagem(
+            chat_id,
+            "❌ Ocorreu um erro ao iniciar a análise.",
+            parse_mode=None
+    )
+
+
 def processar_comando_classificacao(chat_id, texto):
 
     partes = texto.strip().split()
