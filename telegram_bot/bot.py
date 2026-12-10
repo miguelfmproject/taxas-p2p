@@ -35,7 +35,8 @@ from telegram_bot.database import (
     OperacaoAbertaError,
     obter_operacao_ativa_conversa,
     atualizar_status_operacao,
-    criar_evento_operacao
+    criar_evento_operacao,
+    listar_mensagens_pendentes
 )
 
 from decimal import Decimal
