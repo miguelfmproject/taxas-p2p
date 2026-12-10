@@ -2355,6 +2355,51 @@ def listar_recebimentos_pendentes(limite=20):
         ]
 
 
+def iniciar_analise_recebimento(payment_record_id):
+    """
+    Altera o status de um recebimento de reported
+    para under_review.
+
+    Não confirma o pagamento nem altera seus valores.
+    """
+
+    if (
+        not isinstance(payment_record_id, int)
+        or isinstance(payment_record_id, bool)
+        or payment_record_id <= 0
+    ):
+        raise ValueError("ID de recebimento inválido.")
+
+    sql = """
+        UPDATE payment_records
+        SET
+            status = 'under_review',
+            updated_at = NOW()
+        WHERE
+            id = %s
+            AND status = 'reported'
+        RETURNING id;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+
+            cursor.execute(
+                sql,
+                (payment_record_id,)
+            )
+
+            resultado = cursor.fetchone()
+
+    if not resultado:
+        raise ValueError(
+            "Recebimento não encontrado ou não está "
+            "aguardando análise."
+        )
+
+    return resultado[0]
+
+
 # ============================================================
 # EVENTOS
 # ============================================================
