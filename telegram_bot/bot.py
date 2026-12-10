@@ -37,6 +37,7 @@ from telegram_bot.database import (
     atualizar_status_operacao,
     criar_evento_operacao,
     listar_mensagens_pendentes,
+    listar_recebimentos_pendentes,
     registrar_mensagem_como_comprovante,
     classificar_mensagem_pendente
 )
