@@ -1883,6 +1883,132 @@ def processar_comando_pendentes(chat_id):
 )
 
 
+def processar_comando_recebimentos(chat_id):
+
+    recebimentos = listar_recebimentos_pendentes(limite=10)
+
+    if not recebimentos:
+
+        enviar_mensagem(
+            chat_id,
+            "Não existem recebimentos aguardando análise.",
+            parse_mode=None
+        )
+
+        return
+
+    partes = [
+        f"💳 RECEBIMENTOS PENDENTES: {len(recebimentos)}",
+        ""
+    ]
+
+    for recebimento in recebimentos:
+
+        nome = " ".join(
+            parte
+            for parte in (
+                recebimento.get("first_name"),
+                recebimento.get("last_name")
+            )
+            if parte
+        ) or "Cliente sem nome"
+
+        status = recebimento.get("status")
+
+        if status == "reported":
+            status_texto = "Aguardando análise"
+
+        elif status == "under_review":
+            status_texto = "Em análise"
+
+        else:
+            status_texto = status
+
+        partes.append(
+            f"Recebimento ID: {recebimento['id']}"
+        )
+
+        partes.append(
+            f"Cliente: {nome}"
+        )
+
+        if recebimento.get("username"):
+            partes.append(
+                f"Usuário: @{recebimento['username']}"
+            )
+
+        partes.append(
+            f"Operação: {recebimento['operation_id']}"
+        )
+
+        partes.append(
+            f"Status: {status_texto}"
+        )
+
+        partes.append(
+            f"Mensagem ID: {recebimento.get('message_id') or 'Não vinculada'}"
+        )
+
+        if recebimento.get("file_name"):
+            partes.append(
+                f"Arquivo: {recebimento['file_name']}"
+            )
+
+        if recebimento.get("mime_type"):
+            partes.append(
+                f"Formato: {recebimento['mime_type']}"
+            )
+
+        if recebimento.get("content"):
+            partes.append(
+                f"Conteúdo: {recebimento['content'][:300]}"
+            )
+
+        partes.append("------------------------")
+
+    enviar_mensagem(
+        chat_id,
+        "\n".join(partes),
+        parse_mode=None
+    )
+
+    # Envia os comprovantes anexados para análise.
+
+    for recebimento in recebimentos:
+
+        if recebimento.get("message_type") not in (
+            "photo",
+            "document"
+        ):
+            continue
+
+        if not recebimento.get("file_id"):
+            continue
+
+        mensagem = {
+            "id": recebimento.get("message_id"),
+            "message_type": recebimento.get("message_type"),
+            "file_id": recebimento.get("file_id"),
+            "first_name": recebimento.get("first_name"),
+            "last_name": recebimento.get("last_name"),
+            "operation_id": recebimento.get("operation_id")
+        }
+
+        try:
+
+            enviar_arquivo_pendente(
+                chat_id,
+                mensagem
+            )
+
+        except Exception as erro:
+
+            print(
+                f"ERRO AO ENVIAR COMPROVANTE "
+                f"{recebimento['id']}: {erro}"
+)
+
+
 def processar_comando_classificacao(chat_id, texto):
 
     partes = texto.strip().split()
