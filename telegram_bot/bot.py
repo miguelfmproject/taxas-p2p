@@ -1835,7 +1835,21 @@ def main():
 
                 chat_id = mensagem["chat"]["id"]
                 texto = mensagem.get("text", "")
+                
+                # --------------------------------------------------------
+                # COMANDOS ADMINISTRATIVOS
+                # --------------------------------------------------------
 
+                comando = texto.strip().split()[0] if texto.strip() else ""
+
+                if comando.split("@")[0] == "/pendentes":
+
+                    if eh_administrador(mensagem):
+
+                        processar_comando_pendentes(chat_id)
+
+                    continue
+                    
                 # --------------------------------------------------------
                 # ATENDIMENTO MANUAL
                 # --------------------------------------------------------
