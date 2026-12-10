@@ -44,6 +44,33 @@ from decimal import Decimal
 TOKEN = __import__("os").getenv("TELEGRAM_BOT_TOKEN")
 BASE_URL = f"https://api.telegram.org/bot{TOKEN}"
 
+ADMIN_TELEGRAM_USER_ID = __import__("os").getenv(
+    "ADMIN_TELEGRAM_USER_ID"
+)
+
+
+def eh_administrador(mensagem):
+    """
+    Verifica se a mensagem foi enviada pelo administrador
+    configurado no Railway, em conversa privada.
+    """
+
+    if mensagem.get("chat", {}).get("type") != "private":
+        return False
+
+    usuario = mensagem.get("from", {})
+    telegram_user_id = usuario.get("id")
+
+    if not ADMIN_TELEGRAM_USER_ID or not telegram_user_id:
+        return False
+
+    try:
+        admin_id = int(ADMIN_TELEGRAM_USER_ID)
+    except (TypeError, ValueError):
+        return False
+
+    return telegram_user_id == admin_id
+
 
 # ============================================================
 # ESTADO TEMPORÁRIO DOS CLIENTES
