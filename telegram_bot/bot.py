@@ -2032,6 +2032,21 @@ def main():
                         processar_comando_pendentes(chat_id)
 
                     continue
+
+                if comando.split("@")[0] in (
+                    "/comprovante",
+                    "/beneficiario",
+                    "/conversa"
+                ):
+
+                    if eh_administrador(mensagem):
+
+                        processar_comando_classificacao(
+                            chat_id,
+                            texto
+                        )
+
+                    continue
                     
                 # --------------------------------------------------------
                 # ATENDIMENTO MANUAL
