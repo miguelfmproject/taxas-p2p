@@ -164,6 +164,63 @@ def enviar_mensagem(
         return False
 
 
+def enviar_arquivo_pendente(chat_id, mensagem):
+
+    message_type = mensagem.get("message_type")
+    file_id = mensagem.get("file_id")
+
+    if not file_id:
+        return False
+
+    if message_type == "photo":
+        metodo = "sendPhoto"
+        campo_arquivo = "photo"
+
+    elif message_type == "document":
+        metodo = "sendDocument"
+        campo_arquivo = "document"
+
+    else:
+        return False
+
+    nome = " ".join(
+        parte
+        for parte in (
+            mensagem.get("first_name"),
+            mensagem.get("last_name")
+        )
+        if parte
+    ) or "Cliente sem nome"
+
+    legenda = (
+        f"Mensagem ID: {mensagem['id']}\n"
+        f"Cliente: {nome}\n"
+        f"Operação: {mensagem.get('operation_id') or 'Sem operação'}"
+    )
+
+    resposta = requests.post(
+        f"{BASE_URL}/{metodo}",
+        data={
+            "chat_id": chat_id,
+            campo_arquivo: file_id,
+            "caption": legenda
+        },
+        timeout=40
+    )
+
+    resposta.raise_for_status()
+
+    resultado = resposta.json()
+
+    if not resultado.get("ok"):
+        print(
+            f"ERRO AO ENVIAR ARQUIVO PENDENTE: {resultado}"
+        )
+        return False
+
+    return True
+
+
 def ler_taxas():
     taxas = ler_taxas_remitflow()
 
