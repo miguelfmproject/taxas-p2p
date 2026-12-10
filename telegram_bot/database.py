@@ -2271,6 +2271,90 @@ def listar_recebimentos_operacao(operation_id):
     ]
 
 
+def listar_recebimentos_pendentes(limite=20):
+
+    """
+    Lista comprovantes que aguardam análise administrativa
+    ou que estão em análise.
+    """
+
+    limite = max(1, min(int(limite), 100))
+
+    sql = """
+        SELECT
+            p.id,
+            p.operation_id,
+            p.status,
+            p.created_at,
+
+            c.chat_id,
+
+            cu.first_name,
+            cu.last_name,
+            cu.username,
+
+            m.id AS message_id,
+            m.message_type,
+            m.file_id,
+            m.file_name,
+            m.mime_type,
+            m.content
+
+        FROM payment_records p
+
+        INNER JOIN operations o
+            ON o.id = p.operation_id
+
+        INNER JOIN conversations c
+            ON c.id = o.conversation_id
+
+        INNER JOIN customers cu
+            ON cu.id = c.customer_id
+
+        LEFT JOIN messages m
+            ON m.payment_record_id = p.id
+
+        WHERE
+            p.status IN ('reported', 'under_review')
+
+        ORDER BY
+            p.created_at ASC,
+            p.id ASC
+
+        LIMIT %s;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+
+            cursor.execute(
+                sql,
+                (limite,)
+            )
+
+            resultados = cursor.fetchall()
+
+    return [
+        {
+            "id": r[0],
+            "operation_id": r[1],
+            "status": r[2],
+            "created_at": r[3],
+            "chat_id": r[4],
+            "first_name": r[5],
+            "last_name": r[6],
+            "username": r[7],
+            "message_id": r[8],
+            "message_type": r[9],
+            "file_id": r[10],
+            "file_name": r[11],
+            "mime_type": r[12],
+            "content": r[13]
+        }
+        for r in resultados
+        ]
+
+
 # ============================================================
 # EVENTOS
 # ============================================================
