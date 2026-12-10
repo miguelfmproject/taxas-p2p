@@ -1855,6 +1855,30 @@ def processar_comando_pendentes(chat_id):
         parse_mode=None
     )
 
+    # Enviar fotos e documentos para análise administrativa.
+
+    for mensagem in mensagens:
+
+        if mensagem.get("message_type") not in (
+            "photo",
+            "document"
+        ):
+            continue
+
+        try:
+
+            enviar_arquivo_pendente(
+                chat_id,
+                mensagem
+            )
+
+        except Exception as erro:
+
+            print(
+                f"ERRO AO ENVIAR ARQUIVO DA MENSAGEM "
+                f"{mensagem['id']}: {erro}"
+)
+
 
 # ============================================================
 # LOOP PRINCIPAL DO BOT
