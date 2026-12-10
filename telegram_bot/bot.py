@@ -1882,6 +1882,106 @@ def processar_comando_pendentes(chat_id):
 )
 
 
+def processar_comando_classificacao(chat_id, texto):
+
+    partes = texto.strip().split()
+
+    if len(partes) != 2:
+
+        enviar_mensagem(
+            chat_id,
+            "Formato incorreto.\n\n"
+            "Utilize:\n"
+            "/comprovante ID\n"
+            "/beneficiario ID\n"
+            "/conversa ID",
+            parse_mode=None
+        )
+
+        return
+
+    comando = partes[0].split("@")[0]
+    identificador = partes[1]
+
+    try:
+        message_id = int(identificador)
+
+        if message_id <= 0:
+            raise ValueError
+
+    except ValueError:
+
+        enviar_mensagem(
+            chat_id,
+            "O ID da mensagem deve ser um número inteiro positivo.",
+            parse_mode=None
+        )
+
+        return
+
+    try:
+
+        if comando == "/comprovante":
+
+            payment_record_id = registrar_mensagem_como_comprovante(
+                message_id
+            )
+
+            enviar_mensagem(
+                chat_id,
+                f"✅ Mensagem {message_id} registrada como comprovante.\n\n"
+                f"Recebimento criado: {payment_record_id}\n"
+                "Status: aguardando análise.",
+                parse_mode=None
+            )
+
+        elif comando == "/beneficiario":
+
+            classificar_mensagem_pendente(
+                message_id,
+                "beneficiary_data"
+            )
+
+            enviar_mensagem(
+                chat_id,
+                f"✅ Mensagem {message_id} classificada como dados do beneficiário.",
+                parse_mode=None
+            )
+
+        elif comando == "/conversa":
+
+            classificar_mensagem_pendente(
+                message_id,
+                "conversation"
+            )
+
+            enviar_mensagem(
+                chat_id,
+                f"✅ Mensagem {message_id} classificada como conversa.",
+                parse_mode=None
+            )
+
+    except ValueError as erro:
+
+        enviar_mensagem(
+            chat_id,
+            f"⚠️ Não foi possível classificar a mensagem: {erro}",
+            parse_mode=None
+        )
+
+    except Exception as erro:
+
+        print(
+            f"ERRO AO CLASSIFICAR MENSAGEM {message_id}: {erro}"
+        )
+
+        enviar_mensagem(
+            chat_id,
+            "❌ Ocorreu um erro ao processar a classificação.",
+            parse_mode=None
+)
+
+
 # ============================================================
 # LOOP PRINCIPAL DO BOT
 # ============================================================
