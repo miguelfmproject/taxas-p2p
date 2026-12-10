@@ -2160,6 +2160,14 @@ def main():
 
                     continue
 
+                if comando.split("@")[0] == "/recebimentos":
+
+                    if eh_administrador(mensagem):
+
+                        processar_comando_recebimentos(chat_id)
+
+                    continue
+
                 if comando.split("@")[0] in (
                     "/comprovante",
                     "/beneficiario",
