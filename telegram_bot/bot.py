@@ -1719,7 +1719,85 @@ def processar_comprovante(mensagem):
         "Tu comprobante será revisado. "
         "En breve continuaremos con tu atención."
     )
-    
+
+
+def processar_comando_pendentes(chat_id):
+
+    mensagens = listar_mensagens_pendentes(limite=10)
+
+    if not mensagens:
+
+        enviar_mensagem(
+            chat_id,
+            "Não existem mensagens pendentes de classificação.",
+            parse_mode=None
+        )
+
+        return
+
+    partes = [
+        f"📥 MENSAGENS PENDENTES: {len(mensagens)}",
+        ""
+    ]
+
+    for mensagem in mensagens:
+
+        nome = " ".join(
+            parte
+            for parte in (
+                mensagem.get("first_name"),
+                mensagem.get("last_name")
+            )
+            if parte
+        )
+
+        if not nome:
+            nome = "Cliente sem nome"
+
+        partes.append(
+            f"Mensagem ID: {mensagem['id']}"
+        )
+
+        partes.append(
+            f"Cliente: {nome}"
+        )
+
+        if mensagem.get("username"):
+            partes.append(
+                f"Usuário: @{mensagem['username']}"
+            )
+
+        partes.append(
+            f"Operação: {mensagem.get('operation_id') or 'Sem operação'}"
+        )
+
+        partes.append(
+            f"Tipo: {mensagem.get('message_type')}"
+        )
+
+        if mensagem.get("content"):
+            partes.append(
+                f"Conteúdo: {mensagem['content'][:500]}"
+            )
+
+        if mensagem.get("file_name"):
+            partes.append(
+                f"Arquivo: {mensagem['file_name']}"
+            )
+
+        if mensagem.get("mime_type"):
+            partes.append(
+                f"Formato: {mensagem['mime_type']}"
+            )
+
+        partes.append("------------------------")
+
+    enviar_mensagem(
+        chat_id,
+        "\n".join(partes),
+        parse_mode=None
+    )
+
 
 # ============================================================
 # LOOP PRINCIPAL DO BOT
