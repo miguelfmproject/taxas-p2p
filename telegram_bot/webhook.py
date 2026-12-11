@@ -215,7 +215,57 @@ class TelegramWebhookHandler(BaseHTTPRequestHandler):
                     conversa = obter_dados_conversa(
                         conversa_id
                     )
+                    
+                    # ----------------------------------------
+                    # COMANDOS ADMINISTRATIVOS
+                    # ----------------------------------------
 
+                    texto_admin = mensagem.get("text", "").strip()
+
+                    comando_admin = (
+                        texto_admin.split()[0].split("@")[0]
+                        if texto_admin
+                        else ""
+                    )
+
+                    if eh_administrador(mensagem):
+
+                        if comando_admin == "/pendentes":
+
+                            processar_comando_pendentes(chat_id)
+
+                        elif comando_admin == "/recebimentos":
+
+                            processar_comando_recebimentos(chat_id)
+
+                        elif comando_admin == "/analisar":
+
+                            processar_comando_analisar(
+                                chat_id,
+                                texto_admin
+                            )
+
+                        elif comando_admin in (
+                            "/comprovante",
+                            "/beneficiario",
+                            "/conversa"
+                        ):
+
+                            processar_comando_classificacao(
+                                chat_id,
+                                texto_admin
+                            )
+
+                        else:
+                            comando_admin = None
+
+                        if comando_admin:
+
+                            self.send_response(200)
+                            self.end_headers()
+                            self.wfile.write(b"OK")
+                            return
+                            
                     # ----------------------------------------
                     # ATENDIMENTO MANUAL
                     # ----------------------------------------
