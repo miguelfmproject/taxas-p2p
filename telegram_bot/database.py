@@ -1005,6 +1005,67 @@ def obter_ultima_cotacao(conversation_id):
     }
     
 
+def listar_cotacoes_recebimento(payment_record_id):
+    """
+    Lista as cotações de cliente vinculadas à operação
+    do recebimento informado.
+
+    Não inclui recálculos administrativos.
+    """
+
+    sql = """
+        SELECT
+            q.id,
+            q.calculator_type,
+            q.input_amount,
+            q.result_data,
+            q.rate_snapshot,
+            q.status,
+            q.created_at,
+            q.reference_quote_id
+
+        FROM payment_records p
+
+        INNER JOIN operations o
+            ON o.id = p.operation_id
+
+        INNER JOIN operation_quotes oq
+            ON oq.operation_id = o.id
+
+        INNER JOIN quotes q
+            ON q.id = oq.quote_id
+
+        WHERE
+            p.id = %s
+            AND q.quote_kind = 'customer'
+
+        ORDER BY q.created_at ASC, q.id ASC;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(
+                sql,
+                (payment_record_id,)
+            )
+
+            resultados = cursor.fetchall()
+
+    return [
+        {
+            "id": resultado[0],
+            "calculator_type": resultado[1],
+            "input_amount": resultado[2],
+            "result_data": resultado[3],
+            "rate_snapshot": resultado[4],
+            "status": resultado[5],
+            "created_at": resultado[6],
+            "reference_quote_id": resultado[7]
+        }
+        for resultado in resultados
+    ]
+
+
 # ============================================================
 # OPERAÇÕES
 # ============================================================
