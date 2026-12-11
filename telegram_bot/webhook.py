@@ -19,7 +19,12 @@ from telegram_bot.bot import (
     processar_mensagem_manual,
     processar_comprovante,
     clientes,
-    converter_entrada_decimal
+    converter_entrada_decimal,
+    eh_administrador,
+    processar_comando_pendentes,
+    processar_comando_recebimentos,
+    processar_comando_analisar,
+    processar_comando_classificacao
 )
 
 from decimal import Decimal, InvalidOperation
