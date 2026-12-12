@@ -2545,6 +2545,53 @@ def registrar_confirmacao_recebimento_operacao(
             }
 
 
+def obter_confirmacao_recebimento_operacao(operation_id):
+    """
+    Recupera a confirmação consolidada de uma operação.
+    Retorna None quando ainda não existe confirmação.
+    """
+
+    if (
+        isinstance(operation_id, bool)
+        or not isinstance(operation_id, int)
+        or operation_id <= 0
+    ):
+        raise ValueError("ID de operação inválido.")
+
+    sql = """
+        SELECT
+            id,
+            operation_id,
+            total_amount,
+            currency,
+            calculation_snapshot,
+            confirmed_by,
+            confirmed_at,
+            created_at
+        FROM operation_payment_confirmations
+        WHERE operation_id = %s;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(sql, (operation_id,))
+            resultado = cursor.fetchone()
+
+    if not resultado:
+        return None
+
+    return {
+        "confirmation_id": resultado[0],
+        "operation_id": resultado[1],
+        "total_amount": resultado[2],
+        "currency": resultado[3],
+        "calculation_snapshot": resultado[4],
+        "confirmed_by": resultado[5],
+        "confirmed_at": resultado[6],
+        "created_at": resultado[7]
+    }
+
+
 def listar_recebimentos_pendentes(limite=20):
 
     """
