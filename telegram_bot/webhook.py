@@ -245,7 +245,14 @@ class TelegramWebhookHandler(BaseHTTPRequestHandler):
                                 chat_id,
                                 texto_admin
                             )
+                            
+                        elif comando_admin == "/detalhar_recebimento":
 
+                            processar_comando_detalhar_recebimento(
+                                chat_id,
+                                texto_admin
+                            )
+                            
                         elif comando_admin in (
                             "/comprovante",
                             "/beneficiario",
