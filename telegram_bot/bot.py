@@ -2081,6 +2081,123 @@ def processar_comando_analisar(chat_id, texto):
     )
 
 
+def processar_comando_detalhar_recebimento(chat_id, texto):
+
+    partes = texto.strip().split()
+
+    if len(partes) != 2:
+
+        enviar_mensagem(
+            chat_id,
+            "Formato incorreto.\n\n"
+            "Utilize:\n"
+            "/detalhar_recebimento ID",
+            parse_mode=None
+        )
+
+        return
+
+    try:
+
+        payment_record_id = int(partes[1])
+
+        if payment_record_id <= 0:
+            raise ValueError
+
+    except ValueError:
+
+        enviar_mensagem(
+            chat_id,
+            "O ID do recebimento deve ser um número inteiro positivo.",
+            parse_mode=None
+        )
+
+        return
+
+    try:
+
+        recebimento = obter_recebimento(
+            payment_record_id
+        )
+
+        if not recebimento:
+
+            enviar_mensagem(
+                chat_id,
+                f"⚠️ Recebimento {payment_record_id} não encontrado.",
+                parse_mode=None
+            )
+
+            return
+
+        cotacoes = listar_cotacoes_recebimento(
+            payment_record_id
+        )
+
+        partes_mensagem = [
+            f"💳 RECEBIMENTO {payment_record_id}",
+            "",
+            f"Operação: {recebimento['operation_id']}",
+            f"Status: {recebimento['status']}",
+            f"Valor recebido: {recebimento.get('amount_received') or 'Não informado'}",
+            f"Moeda: {recebimento.get('currency') or 'Não informada'}",
+            "",
+            "📋 COTAÇÕES DA OPERAÇÃO",
+            ""
+        ]
+
+        if not cotacoes:
+
+            partes_mensagem.append(
+                "Nenhuma cotação de cliente vinculada à operação."
+            )
+
+        else:
+
+            for cotacao in cotacoes:
+
+                partes_mensagem.append(
+                    f"Cotação ID: {cotacao['id']}"
+                )
+
+                partes_mensagem.append(
+                    f"Calculadora: {cotacao['calculator_type']}"
+                )
+
+                partes_mensagem.append(
+                    f"Valor de entrada: {cotacao['input_amount']}"
+                )
+
+                partes_mensagem.append(
+                    f"Resultado: {cotacao['result_data']}"
+                )
+
+                partes_mensagem.append(
+                    f"Status: {cotacao['status']}"
+                )
+
+                partes_mensagem.append("------------------------")
+
+        enviar_mensagem(
+            chat_id,
+            "\n".join(partes_mensagem),
+            parse_mode=None
+        )
+
+    except Exception as erro:
+
+        print(
+            f"ERRO AO DETALHAR RECEBIMENTO "
+            f"{payment_record_id}: {erro}"
+        )
+
+        enviar_mensagem(
+            chat_id,
+            "❌ Ocorreu um erro ao consultar o recebimento.",
+            parse_mode=None
+)
+
+
 def processar_comando_classificacao(chat_id, texto):
 
     partes = texto.strip().split()
