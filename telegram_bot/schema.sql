@@ -279,6 +279,45 @@ CREATE INDEX IF NOT EXISTS idx_payment_record_quotes_quote_id
 
 
 -- ============================================================
+-- CONFIRMAÇÃO CONSOLIDADA DO RECEBIMENTO DA OPERAÇÃO
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS operation_payment_confirmations (
+    id BIGSERIAL PRIMARY KEY,
+
+    -- Uma confirmação consolidada por operação.
+    operation_id BIGINT NOT NULL UNIQUE
+        REFERENCES operations(id),
+
+    -- Total calculado a partir das cotações associadas.
+    total_amount NUMERIC(20,8) NOT NULL,
+
+    -- BRL para Brasil → Venezuela.
+    -- VES para Venezuela → Brasil.
+    currency VARCHAR(10) NOT NULL,
+
+    -- Snapshot do cálculo e das cotações consideradas.
+    calculation_snapshot JSONB NOT NULL,
+
+    -- Administrador responsável pela confirmação.
+    confirmed_by BIGINT NOT NULL,
+
+    confirmed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT operation_payment_confirmations_amount_check
+        CHECK (total_amount > 0),
+
+    CONSTRAINT operation_payment_confirmations_currency_check
+        CHECK (currency IN ('BRL', 'VES'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_operation_payment_confirmations_operation
+    ON operation_payment_confirmations(operation_id);
+
+
+-- ============================================================
 -- 7. MENSAGENS
 -- ============================================================
 
