@@ -1,6 +1,8 @@
 import os
 import json
 
+from decimal import Decimal
+
 import psycopg
 
 from psycopg.types.json import Jsonb
