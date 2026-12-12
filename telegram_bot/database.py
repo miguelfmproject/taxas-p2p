@@ -2464,6 +2464,87 @@ def calcular_total_cotacoes_recebimento(operation_id):
     }
 
 
+def registrar_confirmacao_recebimento_operacao(
+    operation_id,
+    confirmed_by
+):
+    """
+    Registra a confirmação consolidada do recebimento
+    de uma operação.
+
+    O total é calculado automaticamente a partir das
+    cotações associadas aos comprovantes.
+
+    Não solicita nem recebe valor manual.
+    """
+
+    if (
+        isinstance(confirmed_by, bool)
+        or not isinstance(confirmed_by, int)
+        or confirmed_by <= 0
+    ):
+        raise ValueError(
+            "É necessário identificar o administrador."
+        )
+
+    calculo = calcular_total_cotacoes_recebimento(
+        operation_id
+    )
+
+    if calculo["total"] <= 0 or not calculo["currency"]:
+        raise ValueError(
+            "Não existem cotações válidas associadas "
+            "aos comprovantes desta operação."
+        )
+
+    snapshot = {
+        "operation_id": calculo["operation_id"],
+        "currency": calculo["currency"],
+        "total": str(calculo["total"]),
+        "quote_ids": calculo["quote_ids"],
+        "quotes_count": calculo["quotes_count"]
+    }
+
+    snapshot_json = converter_jsonb(snapshot)
+
+    sql = """
+        INSERT INTO operation_payment_confirmations (
+            operation_id,
+            total_amount,
+            currency,
+            calculation_snapshot,
+            confirmed_by
+        )
+        VALUES (%s, %s, %s, %s, %s)
+        RETURNING id;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+
+            cursor.execute(
+                sql,
+                (
+                    operation_id,
+                    calculo["total"],
+                    calculo["currency"],
+                    snapshot_json,
+                    confirmed_by
+                )
+            )
+
+            resultado = cursor.fetchone()
+
+    return {
+        "confirmation_id": resultado[0],
+        "operation_id": operation_id,
+        "total_amount": calculo["total"],
+        "currency": calculo["currency"],
+        "quote_ids": calculo["quote_ids"],
+        "quotes_count": calculo["quotes_count"]
+            }
+
+
 def listar_recebimentos_pendentes(limite=20):
 
     """
