@@ -2334,6 +2334,136 @@ def listar_recebimentos_operacao(operation_id):
     ]
 
 
+def calcular_total_cotacoes_recebimento(operation_id):
+    """
+    Calcula o total consolidado das cotações de cliente
+    associadas aos comprovantes de uma operação.
+
+    Regras:
+    - Cada cotação é contabilizada somente uma vez.
+    - Uma cotação associada a vários comprovantes não duplica o total.
+    - Comprovantes rejeitados não entram no cálculo.
+    - Calculadoras 1, 2 e 3: soma o campo "reais" (BRL).
+    - Calculadoras 4, 5 e 6: soma o campo "bolivares" (VES).
+
+    Não altera nenhum registro do banco.
+    """
+
+    if (
+        isinstance(operation_id, bool)
+        or not isinstance(operation_id, int)
+        or operation_id <= 0
+    ):
+        raise ValueError("ID de operação inválido.")
+
+    campos_calculadoras = {
+        "brasil_venezuela_reais_enviar": ("reais", "BRL"),
+        "brasil_venezuela_dolares_receber": ("reais", "BRL"),
+        "brasil_venezuela_bolivares_receber": ("reais", "BRL"),
+        "venezuela_brasil_dolares_converter": ("bolivares", "VES"),
+        "venezuela_brasil_bolivares_enviar": ("bolivares", "VES"),
+        "venezuela_brasil_reais_receber": ("bolivares", "VES")
+    }
+
+    sql = """
+        SELECT DISTINCT
+            q.id,
+            q.calculator_type,
+            q.result_data
+
+        FROM payment_records p
+
+        INNER JOIN payment_record_quotes prq
+            ON prq.payment_record_id = p.id
+
+        INNER JOIN quotes q
+            ON q.id = prq.quote_id
+
+        WHERE
+            p.operation_id = %s
+            AND p.status <> 'rejected'
+            AND q.quote_kind = 'customer'
+
+        ORDER BY q.id;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+
+            cursor.execute(
+                "SELECT id FROM operations WHERE id = %s;",
+                (operation_id,)
+            )
+
+            if not cursor.fetchone():
+                raise ValueError("Operação não encontrada.")
+
+            cursor.execute(sql, (operation_id,))
+            resultados = cursor.fetchall()
+
+    total = Decimal("0")
+    moeda = None
+    cotacoes_consideradas = []
+
+    for quote_id, calculator_type, result_data in resultados:
+
+        configuracao = campos_calculadoras.get(calculator_type)
+
+        if not configuracao:
+            raise ValueError(
+                f"Tipo de calculadora não reconhecido "
+                f"na cotação {quote_id}: {calculator_type}"
+            )
+
+        campo_valor, moeda_cotacao = configuracao
+
+        if not isinstance(result_data, dict):
+            raise ValueError(
+                f"Resultado inválido na cotação {quote_id}."
+            )
+
+        valor = result_data.get(campo_valor)
+
+        if valor is None:
+            raise ValueError(
+                f"Campo '{campo_valor}' ausente "
+                f"na cotação {quote_id}."
+            )
+
+        try:
+            valor_decimal = Decimal(str(valor))
+        except Exception as erro:
+            raise ValueError(
+                f"Valor inválido na cotação {quote_id}."
+            ) from erro
+
+        if not valor_decimal.is_finite() or valor_decimal <= 0:
+            raise ValueError(
+                f"Valor inválido na cotação {quote_id}."
+            )
+
+        if moeda is None:
+            moeda = moeda_cotacao
+
+        elif moeda != moeda_cotacao:
+            raise ValueError(
+                "A operação contém cotações em moedas "
+                "de recebimento diferentes. "
+                "O total não pode ser consolidado."
+            )
+
+        total += valor_decimal
+        cotacoes_consideradas.append(quote_id)
+
+    return {
+        "operation_id": operation_id,
+        "currency": moeda,
+        "total": total,
+        "quote_ids": cotacoes_consideradas,
+        "quotes_count": len(cotacoes_consideradas)
+    }
+
+
 def listar_recebimentos_pendentes(limite=20):
 
     """
