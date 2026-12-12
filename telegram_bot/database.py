@@ -2490,7 +2490,42 @@ def registrar_confirmacao_recebimento_operacao(
     calculo = calcular_total_cotacoes_recebimento(
         operation_id
     )
+    
+    sql_comprovantes_sem_cotacao = """
+        SELECT p.id
+        FROM payment_records p
+        WHERE
+            p.operation_id = %s
+            AND p.status <> 'rejected'
+            AND NOT EXISTS (
+                SELECT 1
+                FROM payment_record_quotes prq
+                WHERE prq.payment_record_id = p.id
+            )
+        ORDER BY p.id;
+    """
 
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(
+                sql_comprovantes_sem_cotacao,
+                (operation_id,)
+            )
+            comprovantes_sem_cotacao = cursor.fetchall()
+
+    if comprovantes_sem_cotacao:
+        ids = [
+            str(resultado[0])
+            for resultado in comprovantes_sem_cotacao
+        ]
+
+        raise ValueError(
+            "Não é possível concluir a operação. "
+            "Existem comprovantes sem cotação associada: "
+            + ", ".join(ids)
+            + "."
+        )
+        
     if calculo["total"] <= 0 or not calculo["currency"]:
         raise ValueError(
             "Não existem cotações válidas associadas "
