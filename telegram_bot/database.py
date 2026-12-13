@@ -2693,6 +2693,30 @@ def registrar_confirmacao_recebimento_operacao(
 
             resultado = cursor.fetchone()
 
+    if not resultado:
+
+        confirmacao = obter_confirmacao_recebimento_operacao(
+            operation_id
+        )
+
+        if not confirmacao:
+            raise RuntimeError(
+                "Não foi possível recuperar a confirmação da operação."
+            )
+
+        snapshot_existente = (
+            confirmacao.get("calculation_snapshot") or {}
+        )
+
+        return {
+            "confirmation_id": confirmacao["confirmation_id"],
+            "operation_id": confirmacao["operation_id"],
+            "total_amount": confirmacao["total_amount"],
+            "currency": confirmacao["currency"],
+            "quote_ids": snapshot_existente.get("quote_ids", []),
+            "quotes_count": snapshot_existente.get("quotes_count", 0)
+        }
+
     return {
         "confirmation_id": resultado[0],
         "operation_id": operation_id,
