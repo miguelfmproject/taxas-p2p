@@ -2673,6 +2673,7 @@ def registrar_confirmacao_recebimento_operacao(
             confirmed_by
         )
         VALUES (%s, %s, %s, %s, %s)
+        ON CONFLICT (operation_id) DO NOTHING
         RETURNING id;
     """
 
