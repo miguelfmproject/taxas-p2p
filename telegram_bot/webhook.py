@@ -25,7 +25,9 @@ from telegram_bot.bot import (
     processar_comando_recebimentos,
     processar_comando_analisar,
     processar_comando_classificacao,
-    processar_comando_detalhar_recebimento
+    processar_comando_detalhar_recebimento,
+    processar_comando_associar_recebimento,
+    processar_comando_concluir_operacao
 )
 
 from decimal import Decimal, InvalidOperation
