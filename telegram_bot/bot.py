@@ -43,7 +43,8 @@ from telegram_bot.database import (
     iniciar_analise_recebimento,
     associar_cotacoes_recebimento,
     listar_cotacoes_recebimento,
-    obter_recebimento
+    obter_recebimento,
+    registrar_confirmacao_recebimento_operacao
 )
 
 from decimal import Decimal
