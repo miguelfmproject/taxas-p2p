@@ -864,6 +864,57 @@ def processar_calculo(chat_id, texto):
 # PROCESSAMENTO DAS MENSAGENS
 # ============================================================
 
+def iniciar_novo_fluxo(chat_id):
+
+    try:
+
+        conversa_id = obter_conversa_por_chat_id(chat_id)
+
+        if not conversa_id:
+            raise ValueError("Conversa não encontrada.")
+
+        atualizar_status_conversa(
+            conversa_id,
+            "bot"
+        )
+
+        atualizar_fluxo_cotacao(
+            conversa_id,
+            False
+        )
+
+        clientes.pop(chat_id, None)
+
+        enviar_mensagem(
+            chat_id,
+            "¡Hola! 👋 Bienvenido al bot secuencial automatizado de 🔰MiguelFM Remesas."
+        )
+
+        enviar_mensagem(
+            chat_id,
+            mensagem_taxas_publicadas()
+        )
+
+        enviar_mensagem(
+            chat_id,
+            "Por favor selecciona en las opciones abajo ⬇️⬇️⬇️ lo que deseas hacer.",
+            teclado_inicio()
+        )
+
+        return True
+
+    except Exception as erro:
+
+        print(f"ERRO AO INICIAR NOVO FLUXO: {erro}")
+
+        enviar_mensagem(
+            chat_id,
+            "❌ No fue posible iniciar una nueva cotización. Por favor, intenta nuevamente."
+        )
+
+        return False
+
+
 def processar_mensagem(chat_id, texto):
 
     # Normaliza espaços acidentais enviados pelo Telegram.
