@@ -2069,6 +2069,128 @@ def vincular_cotacao_recebimento(
             return existente[0]
 
 
+def associar_cotacoes_recebimento(
+    payment_record_id,
+    quote_ids
+):
+    """
+    Associa uma ou várias cotações de cliente
+    a um comprovante, sem registrar valores individuais.
+
+    Permite:
+    - Um comprovante associado a várias cotações.
+    - Uma cotação associada a vários comprovantes.
+    - Acrescentar associações sem apagar as anteriores.
+    """
+
+    if (
+        isinstance(payment_record_id, bool)
+        or not isinstance(payment_record_id, int)
+        or payment_record_id <= 0
+    ):
+        raise ValueError("ID de recebimento inválido.")
+
+    if isinstance(quote_ids, int) and not isinstance(quote_ids, bool):
+        quote_ids = [quote_ids]
+
+    if not isinstance(quote_ids, (list, tuple, set)):
+        raise ValueError("A lista de cotações é inválida.")
+
+    cotacoes = list(quote_ids)
+
+    if not cotacoes:
+        raise ValueError("Informe pelo menos uma cotação.")
+
+    if any(
+        isinstance(quote_id, bool)
+        or not isinstance(quote_id, int)
+        or quote_id <= 0
+        for quote_id in cotacoes
+    ):
+        raise ValueError("Um ou mais IDs de cotação são inválidos.")
+
+    cotacoes = list(dict.fromkeys(cotacoes))
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+
+            cursor.execute(
+                """
+                SELECT operation_id, status
+                FROM payment_records
+                WHERE id = %s
+                FOR UPDATE;
+                """,
+                (payment_record_id,)
+            )
+
+            recebimento = cursor.fetchone()
+
+            if not recebimento:
+                raise ValueError("Recebimento não encontrado.")
+
+            operation_id, status = recebimento
+
+            if status not in ("reported", "under_review"):
+                raise ValueError(
+                    "Só é possível associar cotações "
+                    "a comprovantes aguardando análise."
+                )
+
+            cursor.execute(
+                """
+                SELECT oq.quote_id
+                FROM operation_quotes oq
+                INNER JOIN quotes q
+                    ON q.id = oq.quote_id
+                WHERE
+                    oq.operation_id = %s
+                    AND oq.quote_id = ANY(%s)
+                    AND q.quote_kind = 'customer';
+                """,
+                (
+                    operation_id,
+                    cotacoes
+                )
+            )
+
+            cotacoes_validas = {
+                resultado[0]
+                for resultado in cursor.fetchall()
+            }
+
+            if cotacoes_validas != set(cotacoes):
+                raise ValueError(
+                    "Uma ou mais cotações não pertencem "
+                    "à operação desse comprovante "
+                    "ou não são cotações de cliente."
+                )
+
+            cursor.executemany(
+                """
+                INSERT INTO payment_record_quotes (
+                    payment_record_id,
+                    quote_id
+                )
+                VALUES (%s, %s)
+                ON CONFLICT (
+                    payment_record_id,
+                    quote_id
+                )
+                DO NOTHING;
+                """,
+                [
+                    (payment_record_id, quote_id)
+                    for quote_id in cotacoes
+                ]
+            )
+
+    return {
+        "payment_record_id": payment_record_id,
+        "quote_ids": cotacoes
+            }
+
+
 def vincular_recotacao_recebimento(
     payment_record_id,
     recalculated_quote_id
