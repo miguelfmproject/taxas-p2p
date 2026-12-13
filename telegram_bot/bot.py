@@ -2605,6 +2605,18 @@ def main():
                         )
 
                     continue
+
+                if comando.split("@")[0] == "/concluir_operacao":
+
+                    if eh_administrador(mensagem):
+
+                        processar_comando_concluir_operacao(
+                            chat_id,
+                            texto,
+                            mensagem["from"]["id"]
+                        )
+
+                    continue
                     
                 if comando.split("@")[0] == "/analisar":
 
