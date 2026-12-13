@@ -271,6 +271,14 @@ class TelegramWebhookHandler(BaseHTTPRequestHandler):
                                 telegram_user_id
                             )
                             
+                        elif comando_admin == "/cancelar_operacao":
+
+                            processar_comando_cancelar_operacao(
+                                chat_id,
+                                texto_admin,
+                                telegram_user_id
+                            )
+                            
                         elif comando_admin in (
                             "/comprovante",
                             "/beneficiario",
