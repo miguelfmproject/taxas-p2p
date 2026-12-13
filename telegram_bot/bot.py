@@ -450,6 +450,17 @@ def teclado_atendimento_manual():
     }
 
 
+def teclado_pos_operacao():
+    return {
+        "keyboard": [
+            [{"text": "🆕 Iniciar nueva cotización"}],
+            [{"text": "💬 Hablar con un asesor"}]
+        ],
+        "resize_keyboard": True,
+        "one_time_keyboard": False
+    }
+
+
 def cotacao_manual_ativa(chat_id):
     """
     Verifica se a conversa está em atendimento manual
