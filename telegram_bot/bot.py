@@ -2199,6 +2199,90 @@ def processar_comando_detalhar_recebimento(chat_id, texto):
 )
 
 
+def processar_comando_associar_recebimento(chat_id, texto):
+
+    partes = texto.strip().split()
+
+    if len(partes) != 3:
+
+        enviar_mensagem(
+            chat_id,
+            "Formato incorreto.\n\n"
+            "Utilize:\n"
+            "/associar_recebimento ID_RECEBIMENTO ID_COTACAO,ID_COTACAO\n\n"
+            "Exemplo:\n"
+            "/associar_recebimento 15 101,102",
+            parse_mode=None
+        )
+
+        return
+
+    try:
+
+        payment_record_id = int(partes[1])
+
+        if payment_record_id <= 0:
+            raise ValueError
+
+        quote_ids = [
+            int(identificador)
+            for identificador in partes[2].split(",")
+        ]
+
+        if any(quote_id <= 0 for quote_id in quote_ids):
+            raise ValueError
+
+    except ValueError:
+
+        enviar_mensagem(
+            chat_id,
+            "Informe IDs numéricos positivos para o recebimento e as cotações.",
+            parse_mode=None
+        )
+
+        return
+
+    try:
+
+        resultado = associar_cotacoes_recebimento(
+            payment_record_id,
+            quote_ids
+        )
+
+        cotacoes_texto = ", ".join(
+            str(quote_id)
+            for quote_id in resultado["quote_ids"]
+        )
+
+        enviar_mensagem(
+            chat_id,
+            f"✅ Cotações associadas ao recebimento {payment_record_id}.\n\n"
+            f"Cotações: {cotacoes_texto}",
+            parse_mode=None
+        )
+
+    except ValueError as erro:
+
+        enviar_mensagem(
+            chat_id,
+            f"⚠️ Não foi possível associar as cotações: {erro}",
+            parse_mode=None
+        )
+
+    except Exception as erro:
+
+        print(
+            f"ERRO AO ASSOCIAR COTAÇÕES AO RECEBIMENTO "
+            f"{payment_record_id}: {erro}"
+        )
+
+        enviar_mensagem(
+            chat_id,
+            "❌ Ocorreu um erro ao associar as cotações.",
+            parse_mode=None
+    )
+
+
 def processar_comando_classificacao(chat_id, texto):
 
     partes = texto.strip().split()
