@@ -919,7 +919,52 @@ def processar_mensagem(chat_id, texto):
 
     # Normaliza espaços acidentais enviados pelo Telegram.
     texto = texto.strip()
+    
+    if texto == "🆕 Iniciar nueva cotización":
+        iniciar_novo_fluxo(chat_id)
+        return True
 
+    if texto == "💬 Hablar con un asesor":
+
+        try:
+
+            conversa_id = obter_conversa_por_chat_id(chat_id)
+
+            if not conversa_id:
+                raise ValueError("Conversa não encontrada.")
+
+            atualizar_status_conversa(
+                conversa_id,
+                "manual"
+            )
+
+            atualizar_fluxo_cotacao(
+                conversa_id,
+                False
+            )
+
+            clientes.pop(chat_id, None)
+
+            enviar_mensagem(
+                chat_id,
+                "👤 Has solicitado atención personal. "
+                "Puedes enviar tu mensaje aquí y Miguel te atenderá. "
+                "También puedes contactarlo directamente: "
+                "https://wa.me/qr/BYH3M7JCHI7DA1",
+                teclado_atendimento_manual()
+            )
+
+        except Exception as erro:
+
+            print(f"ERRO AO SOLICITAR ATENDIMENTO: {erro}")
+
+            enviar_mensagem(
+                chat_id,
+                "❌ No fue posible solicitar atención. Intenta nuevamente."
+            )
+
+        return True
+        
     # ========================================================
     # FLUXO DE COTAÇÃO DENTRO DO ATENDIMENTO MANUAL
     # ========================================================
