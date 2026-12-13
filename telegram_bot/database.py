@@ -714,10 +714,22 @@ def listar_mensagens_pendentes(limite=20):
         INNER JOIN customers cu
             ON cu.id = c.customer_id
 
+        INNER JOIN operations o
+            ON o.id = m.operation_id
+
         WHERE
             m.direction = 'incoming'
             AND m.sender_type = 'customer'
             AND m.message_classification = 'pending'
+            AND o.status IN (
+                'created',
+                'awaiting_payment',
+                'proof_received',
+                'payment_verification',
+                'payment_received',
+                'awaiting_payout',
+                'payout_sent'
+            )
 
         ORDER BY
             m.created_at ASC,
