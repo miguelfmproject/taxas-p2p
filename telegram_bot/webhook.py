@@ -43,10 +43,13 @@ def mensagem_pertence_ao_fluxo_cotacao(texto, chat_id, conversa):
     Mensagens comuns continuam sendo registradas como pendentes.
     """
 
-    # O botão de iniciar uma nova cotação precisa
-    # funcionar mesmo quando o fluxo ainda está inativo.
+    # Botões que precisam ser processados mesmo
+    # quando o fluxo de cotação está inativo.
 
-    if texto == "💱 Nueva cotización":
+    if texto in (
+        "💱 Nueva cotización",
+        "🆕 Iniciar nueva cotización"
+    ):
         return bool(
             conversa
             and conversa.get("status") == "manual"
