@@ -2135,27 +2135,35 @@ def processar_comando_detalhar_recebimento(chat_id, texto):
             payment_record_id
         )
 
+        cotacoes_associadas = set(
+            recebimento.get("quote_ids") or []
+        )
+
+        cotacoes_vinculadas = [
+            cotacao
+            for cotacao in cotacoes
+            if cotacao["id"] in cotacoes_associadas
+        ]
+
+        cotacoes_disponiveis = [
+            cotacao
+            for cotacao in cotacoes
+            if cotacao["id"] not in cotacoes_associadas
+        ]
+
         partes_mensagem = [
             f"💳 RECEBIMENTO {payment_record_id}",
             "",
             f"Operação: {recebimento['operation_id']}",
             f"Status: {recebimento['status']}",
-            f"Valor recebido: {recebimento.get('amount_received') or 'Não informado'}",
-            f"Moeda: {recebimento.get('currency') or 'Não informada'}",
             "",
-            "📋 COTAÇÕES DA OPERAÇÃO",
+            f"✅ COTAÇÕES ASSOCIADAS: {len(cotacoes_vinculadas)}",
             ""
         ]
 
-        if not cotacoes:
+        if cotacoes_vinculadas:
 
-            partes_mensagem.append(
-                "Nenhuma cotação de cliente vinculada à operação."
-            )
-
-        else:
-
-            for cotacao in cotacoes:
+            for cotacao in cotacoes_vinculadas:
 
                 partes_mensagem.append(
                     f"Cotação ID: {cotacao['id']}"
@@ -2173,11 +2181,47 @@ def processar_comando_detalhar_recebimento(chat_id, texto):
                     f"Resultado: {cotacao['result_data']}"
                 )
 
+                partes_mensagem.append("------------------------")
+
+        else:
+
+            partes_mensagem.append(
+                "Nenhuma cotação associada a este comprovante."
+            )
+
+        partes_mensagem.extend([
+            "",
+            f"📋 COTAÇÕES DISPONÍVEIS NA OPERAÇÃO: {len(cotacoes_disponiveis)}",
+            ""
+        ])
+
+        if cotacoes_disponiveis:
+
+            for cotacao in cotacoes_disponiveis:
+
                 partes_mensagem.append(
-                    f"Status: {cotacao['status']}"
+                    f"Cotação ID: {cotacao['id']}"
+                )
+
+                partes_mensagem.append(
+                    f"Calculadora: {cotacao['calculator_type']}"
+                )
+
+                partes_mensagem.append(
+                    f"Valor de entrada: {cotacao['input_amount']}"
+                )
+
+                partes_mensagem.append(
+                    f"Resultado: {cotacao['result_data']}"
                 )
 
                 partes_mensagem.append("------------------------")
+
+        else:
+
+            partes_mensagem.append(
+                "Todas as cotações da operação já estão associadas a este comprovante."
+            )
 
         enviar_mensagem(
             chat_id,
@@ -2196,8 +2240,8 @@ def processar_comando_detalhar_recebimento(chat_id, texto):
             chat_id,
             "❌ Ocorreu um erro ao consultar o recebimento.",
             parse_mode=None
-)
-
+        )
+        
 
 def processar_comando_associar_recebimento(chat_id, texto):
 
