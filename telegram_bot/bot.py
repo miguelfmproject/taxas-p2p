@@ -2426,6 +2426,140 @@ def processar_comando_concluir_operacao(
 )
 
 
+def processar_comando_cancelar_operacao(
+    chat_id,
+    texto,
+    admin_id
+):
+
+    partes = texto.strip().split(maxsplit=2)
+
+    if len(partes) != 3:
+
+        enviar_mensagem(
+            chat_id,
+            "Formato incorreto.\n\n"
+            "Utilize:\n"
+            "/cancelar_operacao ID_OPERACAO MOTIVO\n\n"
+            "Exemplo:\n"
+            "/cancelar_operacao 15 Operação de teste encerrada.",
+            parse_mode=None
+        )
+
+        return
+
+    try:
+
+        operation_id = int(partes[1])
+
+        if operation_id <= 0:
+            raise ValueError
+
+    except ValueError:
+
+        enviar_mensagem(
+            chat_id,
+            "O ID da operação deve ser um número inteiro positivo.",
+            parse_mode=None
+        )
+
+        return
+
+    motivo = partes[2].strip()
+
+    if not motivo:
+
+        enviar_mensagem(
+            chat_id,
+            "É obrigatório informar o motivo do cancelamento.",
+            parse_mode=None
+        )
+
+        return
+
+    try:
+
+        operacao = obter_operacao(operation_id)
+
+        if not operacao:
+
+            enviar_mensagem(
+                chat_id,
+                f"⚠️ Operação {operation_id} não encontrada.",
+                parse_mode=None
+            )
+
+            return
+
+        if operacao["status"] == "cancelled":
+
+            enviar_mensagem(
+                chat_id,
+                f"⚠️ A operação {operation_id} já está cancelada.",
+                parse_mode=None
+            )
+
+            return
+
+        if operacao["status"] == "completed":
+
+            enviar_mensagem(
+                chat_id,
+                f"⚠️ A operação {operation_id} já está concluída "
+                "e não pode ser cancelada por este comando.",
+                parse_mode=None
+            )
+
+            return
+
+        atualizar_status_operacao(
+            operation_id,
+            "cancelled",
+            motivo
+        )
+
+        criar_evento_operacao(
+            conversation_id=operacao["conversation_id"],
+            operation_id=operation_id,
+            event_type="operation_cancelled",
+            description=f"Operação cancelada. Motivo: {motivo}",
+            actor_type="admin",
+            actor_telegram_user_id=admin_id,
+            metadata={
+                "cancel_reason": motivo
+            }
+        )
+
+        enviar_mensagem(
+            chat_id,
+            "✅ OPERAÇÃO CANCELADA\n\n"
+            f"Operação: {operation_id}\n"
+            f"Motivo: {motivo}\n\n"
+            "O histórico e os registros relacionados foram preservados.",
+            parse_mode=None
+        )
+
+    except ValueError as erro:
+
+        enviar_mensagem(
+            chat_id,
+            f"⚠️ Não foi possível cancelar a operação: {erro}",
+            parse_mode=None
+        )
+
+    except Exception as erro:
+
+        print(
+            f"ERRO AO CANCELAR OPERAÇÃO {operation_id}: {erro}"
+        )
+
+        enviar_mensagem(
+            chat_id,
+            "❌ Ocorreu um erro ao cancelar a operação.",
+            parse_mode=None
+)
+
+
 def processar_comando_classificacao(chat_id, texto):
 
     partes = texto.strip().split()
