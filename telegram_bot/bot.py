@@ -2485,7 +2485,18 @@ def main():
                         processar_comando_recebimentos(chat_id)
 
                     continue
-    
+                    
+                if comando.split("@")[0] == "/detalhar_recebimento":
+
+                    if eh_administrador(mensagem):
+
+                        processar_comando_detalhar_recebimento(
+                            chat_id,
+                            texto
+                        )
+
+                    continue
+                    
                 if comando.split("@")[0] == "/associar_recebimento":
 
                     if eh_administrador(mensagem):
