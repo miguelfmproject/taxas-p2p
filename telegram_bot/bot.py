@@ -2618,6 +2618,36 @@ def processar_comando_cancelar_operacao(
             }
         )
 
+        conversa_cliente = obter_dados_conversa(
+            operacao["conversation_id"]
+        )
+
+        if conversa_cliente:
+
+            chat_cliente = conversa_cliente["chat_id"]
+
+            atualizar_status_conversa(
+                operacao["conversation_id"],
+                "bot"
+            )
+
+            atualizar_fluxo_cotacao(
+                operacao["conversation_id"],
+                False
+            )
+
+            clientes.pop(chat_cliente, None)
+
+            enviar_mensagem(
+                chat_cliente,
+                "⚠️ Tu operación ha sido cancelada.\n\n"
+                "Si tienes alguna duda, puedes comunicarte "
+                "con nuestro asesor Miguel.\n\n"
+                "¿Qué deseas hacer ahora?",
+                teclado_pos_operacao(),
+                parse_mode=None
+            )
+
         enviar_mensagem(
             chat_id,
             "✅ OPERAÇÃO CANCELADA\n\n"
@@ -2625,7 +2655,7 @@ def processar_comando_cancelar_operacao(
             f"Motivo: {motivo}\n\n"
             "O histórico e os registros relacionados foram preservados.",
             parse_mode=None
-        )
+    )
 
     except ValueError as erro:
 
