@@ -2328,6 +2328,103 @@ def processar_comando_associar_recebimento(chat_id, texto):
     )
 
 
+def processar_comando_concluir_operacao(
+    chat_id,
+    texto,
+    admin_id
+):
+
+    partes = texto.strip().split()
+
+    if len(partes) != 2:
+
+        enviar_mensagem(
+            chat_id,
+            "Formato incorreto.\n\n"
+            "Utilize:\n"
+            "/concluir_operacao ID_OPERACAO\n\n"
+            "Exemplo:\n"
+            "/concluir_operacao 15",
+            parse_mode=None
+        )
+
+        return
+
+    try:
+
+        operation_id = int(partes[1])
+
+        if operation_id <= 0:
+            raise ValueError
+
+    except ValueError:
+
+        enviar_mensagem(
+            chat_id,
+            "O ID da operação deve ser um número inteiro positivo.",
+            parse_mode=None
+        )
+
+        return
+
+    try:
+
+        resultado = registrar_confirmacao_recebimento_operacao(
+            operation_id,
+            admin_id
+        )
+
+        total = Decimal(
+            str(resultado["total_amount"])
+        )
+
+        total_formatado = (
+            f"{total:,.2f}"
+            .replace(",", "X")
+            .replace(".", ",")
+            .replace("X", ".")
+        )
+
+        cotacoes_texto = ", ".join(
+            str(quote_id)
+            for quote_id in resultado["quote_ids"]
+        )
+
+        enviar_mensagem(
+            chat_id,
+            "✅ OPERAÇÃO CONCLUÍDA PARA INICIAR O PAGAMENTO\n\n"
+            f"Operação: {operation_id}\n"
+            f"Confirmação: {resultado['confirmation_id']}\n"
+            f"Total consolidado: {total_formatado} "
+            f"{resultado['currency']}\n"
+            f"Quantidade de cotações: {resultado['quotes_count']}\n"
+            f"Cotações: {cotacoes_texto}\n\n"
+            "As associações foram consolidadas. "
+            "O pagamento ainda não foi registrado como realizado.",
+            parse_mode=None
+        )
+
+    except ValueError as erro:
+
+        enviar_mensagem(
+            chat_id,
+            f"⚠️ Não foi possível concluir a operação: {erro}",
+            parse_mode=None
+        )
+
+    except Exception as erro:
+
+        print(
+            f"ERRO AO CONCLUIR OPERAÇÃO {operation_id}: {erro}"
+        )
+
+        enviar_mensagem(
+            chat_id,
+            "❌ Ocorreu um erro ao concluir a operação.",
+            parse_mode=None
+)
+
+
 def processar_comando_classificacao(chat_id, texto):
 
     partes = texto.strip().split()
