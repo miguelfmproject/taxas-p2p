@@ -873,10 +873,25 @@ def iniciar_novo_fluxo(chat_id):
         if not conversa_id:
             raise ValueError("Conversa não encontrada.")
 
+        operacao_ativa = obter_operacao_ativa_conversa(
+            conversa_id
+        )
+
+        if operacao_ativa:
+
+            enviar_mensagem(
+                chat_id,
+                "⚠️ Tu operación actual todavía está en proceso. "
+                "No es posible iniciar una nueva cotización "
+                "hasta que la operación sea finalizada o cancelada."
+            )
+
+            return False
+
         atualizar_status_conversa(
             conversa_id,
             "bot"
-        )
+)
 
         atualizar_fluxo_cotacao(
             conversa_id,
