@@ -41,6 +41,7 @@ from telegram_bot.database import (
     registrar_mensagem_como_comprovante,
     classificar_mensagem_pendente,
     iniciar_analise_recebimento,
+    associar_cotacoes_recebimento,
     listar_cotacoes_recebimento,
     obter_recebimento
 )
