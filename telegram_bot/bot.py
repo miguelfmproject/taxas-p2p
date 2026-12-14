@@ -966,7 +966,7 @@ def processar_mensagem(chat_id, texto):
                 "Puedes enviar tu mensaje aquí y Miguel te atenderá. "
                 "También puedes contactarlo directamente: "
                 "https://wa.me/qr/BYH3M7JCHI7DA1",
-                teclado_atendimento_manual()
+                teclado_pos_operacao()
             )
 
         except Exception as erro:
