@@ -199,6 +199,90 @@ class TelegramWebhookHandler(BaseHTTPRequestHandler):
 
                 if chat_id and telegram_user_id:
 
+                    # ----------------------------------------
+                    # ACESSO EXCLUSIVO DO ADMINISTRADOR
+                    # ----------------------------------------
+
+                    if eh_administrador(mensagem):
+
+                        texto_admin = (
+                            mensagem.get("text") or ""
+                        ).strip()
+
+                        comando_admin = (
+                            texto_admin.split()[0].split("@")[0]
+                            if texto_admin
+                            else ""
+                        )
+
+                        if comando_admin == "/pendentes":
+
+                            processar_comando_pendentes(chat_id)
+
+                        elif comando_admin == "/recebimentos":
+
+                            processar_comando_recebimentos(chat_id)
+
+                        elif comando_admin == "/analisar":
+
+                            processar_comando_analisar(
+                                chat_id,
+                                texto_admin
+                            )
+
+                        elif comando_admin == "/detalhar_recebimento":
+
+                            processar_comando_detalhar_recebimento(
+                                chat_id,
+                                texto_admin
+                            )
+
+                        elif comando_admin == "/associar_recebimento":
+
+                            processar_comando_associar_recebimento(
+                                chat_id,
+                                texto_admin
+                            )
+
+                        elif comando_admin == "/concluir_operacao":
+
+                            processar_comando_concluir_operacao(
+                                chat_id,
+                                texto_admin,
+                                telegram_user_id
+                            )
+
+                        elif comando_admin == "/cancelar_operacao":
+
+                            processar_comando_cancelar_operacao(
+                                chat_id,
+                                texto_admin,
+                                telegram_user_id
+                            )
+
+                        elif comando_admin in (
+                            "/comprovante",
+                            "/beneficiario",
+                            "/conversa"
+                        ):
+
+                            processar_comando_classificacao(
+                                chat_id,
+                                texto_admin
+                            )
+
+                        # A conta administrativa nunca entra
+                        # no fluxo de atendimento dos clientes.
+
+                        self.send_response(200)
+                        self.end_headers()
+                        self.wfile.write(b"OK")
+                        return
+
+                    # ----------------------------------------
+                    # CADASTRO E FLUXO DOS CLIENTES
+                    # ----------------------------------------
+
                     cliente_id = salvar_cliente(
                         telegram_user_id=telegram_user_id,
                         username=usuario.get("username"),
@@ -223,85 +307,6 @@ class TelegramWebhookHandler(BaseHTTPRequestHandler):
                         conversa_id
                     )
                     
-                    # ----------------------------------------
-                    # COMANDOS ADMINISTRATIVOS
-                    # ----------------------------------------
-
-                    texto_admin = mensagem.get("text", "").strip()
-
-                    comando_admin = (
-                        texto_admin.split()[0].split("@")[0]
-                        if texto_admin
-                        else ""
-                    )
-
-                    if eh_administrador(mensagem):
-
-                        if comando_admin == "/pendentes":
-
-                            processar_comando_pendentes(chat_id)
-
-                        elif comando_admin == "/recebimentos":
-
-                            processar_comando_recebimentos(chat_id)
-
-                        elif comando_admin == "/analisar":
-
-                            processar_comando_analisar(
-                                chat_id,
-                                texto_admin
-                            )
-                            
-                        elif comando_admin == "/detalhar_recebimento":
-
-                            processar_comando_detalhar_recebimento(
-                                chat_id,
-                                texto_admin
-                            )
-                            
-                        elif comando_admin == "/associar_recebimento":
-
-                            processar_comando_associar_recebimento(
-                                chat_id,
-                                texto_admin
-                            )
-
-                        elif comando_admin == "/concluir_operacao":
-
-                            processar_comando_concluir_operacao(
-                                chat_id,
-                                texto_admin,
-                                telegram_user_id
-                            )
-                            
-                        elif comando_admin == "/cancelar_operacao":
-
-                            processar_comando_cancelar_operacao(
-                                chat_id,
-                                texto_admin,
-                                telegram_user_id
-                            )
-                            
-                        elif comando_admin in (
-                            "/comprovante",
-                            "/beneficiario",
-                            "/conversa"
-                        ):
-
-                            processar_comando_classificacao(
-                                chat_id,
-                                texto_admin
-                            )
-
-                        else:
-                            comando_admin = None
-
-                        if comando_admin:
-
-                            self.send_response(200)
-                            self.end_headers()
-                            self.wfile.write(b"OK")
-                            return
                             
                     # ----------------------------------------
                     # ATENDIMENTO MANUAL
