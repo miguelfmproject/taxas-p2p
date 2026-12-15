@@ -228,7 +228,11 @@ class TelegramWebhookHandler(BaseHTTPRequestHandler):
                             else ""
                         )
 
-                        if comando_admin == "/pendentes":
+                        if comando_admin in ("/start", "/painel"):
+
+                            enviar_painel_administrativo(chat_id)
+
+                        elif comando_admin == "/pendentes":
 
                             processar_comando_pendentes(chat_id)
 
