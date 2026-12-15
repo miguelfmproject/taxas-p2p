@@ -189,6 +189,17 @@ class TelegramWebhookHandler(BaseHTTPRequestHandler):
                 corpo.decode("utf-8")
             )
 
+            callback_query = atualizacao.get("callback_query")
+
+            if callback_query:
+
+                processar_callback_admin(callback_query)
+
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"OK")
+                return
+
             mensagem = atualizacao.get("message")
 
             if mensagem:
