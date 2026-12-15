@@ -2831,6 +2831,15 @@ def listar_recebimentos_pendentes(limite=20):
 
         WHERE
             p.status IN ('reported', 'under_review')
+            AND o.status IN (
+                'created',
+                'awaiting_payment',
+                'proof_received',
+                'payment_verification',
+                'payment_received',
+                'awaiting_payout',
+                'payout_sent'
+            )
 
         ORDER BY
             p.created_at ASC,
