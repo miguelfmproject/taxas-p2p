@@ -1890,6 +1890,85 @@ def processar_comprovante(mensagem):
     )
 
 
+def enviar_painel_administrativo(chat_id):
+
+    teclado = {
+        "inline_keyboard": [
+            [
+                {
+                    "text": "📥 Mensagens pendentes",
+                    "callback_data": "admin:pendentes"
+                }
+            ],
+            [
+                {
+                    "text": "💳 Recebimentos",
+                    "callback_data": "admin:recebimentos"
+                }
+            ]
+        ]
+    }
+
+    enviar_mensagem(
+        chat_id,
+        "🛠️ PAINEL ADMINISTRATIVO\n\n"
+        "Selecione abaixo o que deseja consultar:",
+        teclado=teclado,
+        parse_mode=None
+    )
+
+
+def processar_callback_admin(callback_query):
+
+    mensagem = callback_query.get("message", {})
+    usuario = callback_query.get("from", {})
+
+    mensagem_admin = {
+        "chat": mensagem.get("chat", {}),
+        "from": usuario
+    }
+
+    if not eh_administrador(mensagem_admin):
+        return False
+
+    chat_id = mensagem.get("chat", {}).get("id")
+    callback_id = callback_query.get("id")
+    callback_data = callback_query.get("data")
+
+    if not chat_id or not callback_id:
+        return False
+
+    try:
+
+        requests.post(
+            f"{BASE_URL}/answerCallbackQuery",
+            data={
+                "callback_query_id": callback_id
+            },
+            timeout=20
+        )
+
+    except Exception as erro:
+
+        print(
+            f"ERRO AO RESPONDER CLIQUE ADMINISTRATIVO: {erro}"
+        )
+
+    if callback_data == "admin:inicio":
+
+        enviar_painel_administrativo(chat_id)
+
+    elif callback_data == "admin:pendentes":
+
+        processar_comando_pendentes(chat_id)
+
+    elif callback_data == "admin:recebimentos":
+
+        processar_comando_recebimentos(chat_id)
+
+    return True
+
+
 def processar_comando_pendentes(chat_id):
 
     mensagens = listar_mensagens_pendentes(limite=10)
