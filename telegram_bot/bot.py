@@ -2240,6 +2240,52 @@ def processar_comando_operacoes_pendentes(chat_id):
     )
 
 
+def atualizar_painel_operacao_selecionada(
+    operation_id
+):
+    """
+    Atualiza o painel administrativo somente quando
+    a operação recebida corresponde à operação selecionada.
+    """
+
+    if (
+        isinstance(operation_id, bool)
+        or not isinstance(operation_id, int)
+        or operation_id <= 0
+    ):
+        return False
+
+    try:
+
+        painel = obter_painel_operacao_admin(
+            int(ADMIN_TELEGRAM_USER_ID)
+        )
+
+        if not painel:
+            return False
+
+        if painel["operation_id"] != operation_id:
+            return False
+
+        processar_selecao_operacao(
+            chat_id=painel["admin_chat_id"],
+            operation_id=operation_id,
+            message_id_painel=painel["telegram_message_id"],
+            enviar_navegacao=False
+        )
+
+        return True
+
+    except Exception as erro:
+
+        print(
+            f"ERRO AO ATUALIZAR PAINEL DA OPERAÇÃO "
+            f"{operation_id}: {erro}"
+        )
+
+        return False
+
+
 def processar_selecao_operacao(
     chat_id,
     operation_id,
