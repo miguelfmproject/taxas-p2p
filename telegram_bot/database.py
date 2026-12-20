@@ -3340,3 +3340,105 @@ def limpar_painel_operacao_admin(admin_chat_id):
                 sql,
                 (admin_chat_id,)
             )
+
+
+def salvar_painel_recebimento_admin(
+    admin_chat_id,
+    payment_record_id,
+    telegram_message_id
+):
+    """
+    Registra o recebimento atualmente aberto
+    na tela de associação do painel administrativo.
+    """
+
+    identificadores = (
+        admin_chat_id,
+        payment_record_id,
+        telegram_message_id
+    )
+
+    for identificador in identificadores:
+
+        if (
+            isinstance(identificador, bool)
+            or not isinstance(identificador, int)
+            or identificador <= 0
+        ):
+            raise ValueError(
+                "Identificador do painel de recebimento inválido."
+            )
+
+    sql = """
+        INSERT INTO admin_payment_panels (
+            admin_chat_id,
+            payment_record_id,
+            telegram_message_id
+        )
+        VALUES (%s, %s, %s)
+
+        ON CONFLICT (admin_chat_id)
+        DO UPDATE SET
+            payment_record_id = EXCLUDED.payment_record_id,
+            telegram_message_id = EXCLUDED.telegram_message_id,
+            updated_at = NOW();
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(
+                sql,
+                identificadores
+            )
+
+
+def obter_painel_recebimento_admin(admin_chat_id):
+    """
+    Recupera o recebimento e a mensagem
+    atualmente selecionados no painel administrativo.
+    """
+
+    sql = """
+        SELECT
+            admin_chat_id,
+            payment_record_id,
+            telegram_message_id
+        FROM admin_payment_panels
+        WHERE admin_chat_id = %s;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(
+                sql,
+                (admin_chat_id,)
+            )
+
+            resultado = cursor.fetchone()
+
+    if not resultado:
+        return None
+
+    return {
+        "admin_chat_id": resultado[0],
+        "payment_record_id": resultado[1],
+        "telegram_message_id": resultado[2]
+    }
+
+
+def limpar_painel_recebimento_admin(admin_chat_id):
+    """
+    Remove a seleção ativa da tela de associação.
+    """
+
+    sql = """
+        DELETE FROM admin_payment_panels
+        WHERE admin_chat_id = %s;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(
+                sql,
+                (admin_chat_id,)
+            )
