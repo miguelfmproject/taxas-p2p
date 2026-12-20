@@ -1970,6 +1970,80 @@ def processar_callback_admin(callback_query):
     return True
 
 
+def processar_comando_operacoes_pendentes(chat_id):
+
+    operacoes = listar_operacoes_pendentes(limite=20)
+
+    if not operacoes:
+
+        enviar_mensagem(
+            chat_id,
+            "📥 Não existem operações pendentes.",
+            parse_mode=None
+        )
+
+        return
+
+    partes = [
+        f"📥 OPERAÇÕES PENDENTES: {len(operacoes)}",
+        ""
+    ]
+
+    for operacao in operacoes:
+
+        nome = " ".join(
+            parte
+            for parte in (
+                operacao.get("first_name"),
+                operacao.get("last_name")
+            )
+            if parte
+        ) or "Cliente sem nome"
+
+        direcoes = {
+            "brasil_venezuela": "🇧🇷 Brasil → Venezuela",
+            "venezuela_brasil": "🇻🇪 Venezuela → Brasil",
+            "mista": "🔄 Operação mista",
+            "nao_identificada": "❔ Direção não identificada"
+        }
+
+        direcao = direcoes.get(
+            operacao.get("direction"),
+            "❔ Direção não identificada"
+        )
+
+        data = operacao.get("created_at")
+
+        if data:
+            data_formatada = data.strftime("%d/%m/%Y às %H:%M")
+        else:
+            data_formatada = "Data não disponível"
+
+        partes.append(
+            f"👤 Cliente: {nome}"
+        )
+
+        partes.append(
+            f"🧭 Sentido: {direcao}"
+        )
+
+        partes.append(
+            f"🕒 Criação: {data_formatada}"
+        )
+
+        partes.append(
+            f"Operação: #{operacao['id']}"
+        )
+
+        partes.append("------------------------")
+
+    enviar_mensagem(
+        chat_id,
+        "\n".join(partes),
+        parse_mode=None
+    )
+
+
 def processar_comando_pendentes(chat_id):
 
     mensagens = listar_mensagens_pendentes(limite=10)
