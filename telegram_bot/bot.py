@@ -3774,10 +3774,17 @@ def main():
 
                             continue
 
-                        # O botão de nova cotação deve iniciar o fluxo do bot.
-                        if texto == "💱 Nueva cotización":
+                        # O botão de nova cotação e o comando /start
+                        # devem iniciar o fluxo de cotação dentro do atendimento manual.
+                        if texto in (
+                            "💱 Nueva cotización",
+                            "/start"
+                        ):
 
-                            processar_mensagem(chat_id, texto)
+                            processar_mensagem(
+                                chat_id,
+                                "💱 Nueva cotización"
+                            )
 
                             continue
 
