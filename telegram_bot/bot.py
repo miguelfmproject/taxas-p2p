@@ -1899,6 +1899,46 @@ def processar_comprovante(mensagem):
     )
 
 
+def teclado_navegacao_admin():
+    return {
+        "keyboard": [
+            [{"text": "📥 Operações pendentes"}],
+            [{"text": "💳 Recebimentos"}],
+            [{"text": "🏠 Painel administrativo"}]
+        ],
+        "resize_keyboard": True,
+        "one_time_keyboard": False,
+        "is_persistent": True
+    }
+
+
+def enviar_navegacao_admin(chat_id):
+
+    enviar_mensagem(
+        chat_id,
+        "🧭 Navegação administrativa disponível abaixo.",
+        teclado=teclado_navegacao_admin(),
+        parse_mode=None
+    )
+
+
+def formatar_data_hora_local(data):
+
+    if not data:
+        return "Data não disponível"
+
+    fuso_brasil = ZoneInfo("America/Sao_Paulo")
+
+    if data.tzinfo is None:
+        data = data.replace(
+            tzinfo=ZoneInfo("UTC")
+        )
+
+    return data.astimezone(
+        fuso_brasil
+    ).strftime("%d/%m/%Y às %H:%M")
+
+
 def enviar_painel_administrativo(chat_id):
 
     teclado = {
