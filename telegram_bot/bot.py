@@ -2375,31 +2375,75 @@ def processar_selecao_operacao(
         ]
     }
 
-    telegram_message_id = enviar_mensagem(
-        chat_id,
-        "\n".join(partes),
-        teclado=teclado,
-        parse_mode=None,
-        retornar_message_id=True
-    )
+    texto_painel = "\n".join(partes)
 
-    if telegram_message_id:
+    if message_id_painel:
 
-        try:
+        dados = {
+            "chat_id": chat_id,
+            "message_id": message_id_painel,
+            "text": texto_painel,
+            "reply_markup": json.dumps(teclado)
+        }
 
-            salvar_painel_operacao_admin(
-                admin_chat_id=chat_id,
-                operation_id=operation_id,
-                telegram_message_id=telegram_message_id
+        resposta = requests.post(
+            f"{BASE_URL}/editMessageText",
+            data=dados,
+            timeout=40
+        )
+
+        resposta.raise_for_status()
+
+        resultado = resposta.json()
+
+        if not resultado.get("ok"):
+            raise RuntimeError(
+                f"Erro ao atualizar painel administrativo: {resultado}"
             )
 
-            print(
-                f"Painel administrativo registrado: "
-                f"Operação {operation_id} | "
-                f"Mensagem Telegram {telegram_message_id}"
-            )
+        telegram_message_id = message_id_painel
 
-        except Exception as erro:
+        print(
+            f"Painel administrativo atualizado: "
+            f"Operação {operation_id} | "
+            f"Mensagem Telegram {telegram_message_id}"
+        )
+
+    else:
+
+        telegram_message_id = enviar_mensagem(
+            chat_id,
+            texto_painel,
+            teclado=teclado,
+            parse_mode=None,
+            retornar_message_id=True
+        )
+
+        if telegram_message_id:
+
+            try:
+
+                salvar_painel_operacao_admin(
+                    admin_chat_id=chat_id,
+                    operation_id=operation_id,
+                    telegram_message_id=telegram_message_id
+                )
+
+                print(
+                    f"Painel administrativo registrado: "
+                    f"Operação {operation_id} | "
+                    f"Mensagem Telegram {telegram_message_id}"
+                )
+
+            except Exception as erro:
+
+                print(
+                    f"ERRO AO REGISTRAR PAINEL DA OPERAÇÃO "
+                    f"{operation_id}: {erro}"
+                )
+
+    if message_id_painel:
+        return True
 
             print(
                 f"ERRO AO REGISTRAR PAINEL DA OPERAÇÃO "
