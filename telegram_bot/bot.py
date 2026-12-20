@@ -2092,13 +2092,20 @@ def processar_callback_admin(callback_query):
             payment_record_id = int(identificadores[2])
             quote_id = int(identificadores[3])
 
-            if payment_record_id <= 0 or quote_id <= 0:
+            message_id = mensagem.get("message_id")
+
+            if (
+                payment_record_id <= 0
+                or quote_id <= 0
+                or not message_id
+            ):
                 raise ValueError
 
             processar_associacao_cotacao(
                 chat_id,
                 payment_record_id,
-                quote_id
+                quote_id,
+                message_id
             )
 
         except ValueError:
