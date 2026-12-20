@@ -1,6 +1,8 @@
 import requests
 import json
 
+from zoneinfo import ZoneInfo
+
 from telegram_bot.remitflow_engine import (
     calcular_brasil_venezuela_dolar_final,
     calcular_brasil_venezuela_dolar_a_receber,
