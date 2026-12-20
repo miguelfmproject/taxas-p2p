@@ -2275,6 +2275,80 @@ def processar_selecao_operacao(chat_id, operation_id):
             )
 
 
+def processar_selecao_comprovante(chat_id, message_id):
+
+    try:
+
+        payment_record_id = registrar_mensagem_como_comprovante(
+            message_id
+        )
+
+        cotacoes = listar_cotacoes_recebimento(
+            payment_record_id
+        )
+
+        partes = [
+            "✅ COMPROVANTE REGISTRADO",
+            "",
+            f"Mensagem: #{message_id}",
+            f"Recebimento: #{payment_record_id}",
+            "",
+            f"Cotações disponíveis na operação: {len(cotacoes)}",
+            ""
+        ]
+
+        if cotacoes:
+
+            for cotacao in cotacoes:
+
+                partes.append(
+                    f"Cotação #{cotacao['id']}"
+                )
+
+                partes.append(
+                    f"Calculadora: {cotacao['calculator_type']}"
+                )
+
+                partes.append(
+                    f"Valor de entrada: {cotacao['input_amount']}"
+                )
+
+                partes.append("------------------------")
+
+        else:
+
+            partes.append(
+                "Não existem cotações de cliente vinculadas a esta operação."
+            )
+
+        enviar_mensagem(
+            chat_id,
+            "\n".join(partes),
+            parse_mode=None
+        )
+
+    except ValueError as erro:
+
+        enviar_mensagem(
+            chat_id,
+            f"⚠️ Não foi possível selecionar o comprovante: {erro}",
+            parse_mode=None
+        )
+
+    except Exception as erro:
+
+        print(
+            f"ERRO AO SELECIONAR COMPROVANTE "
+            f"{message_id}: {erro}"
+        )
+
+        enviar_mensagem(
+            chat_id,
+            "❌ Ocorreu um erro ao registrar o comprovante.",
+            parse_mode=None
+        )
+
+
 def processar_comando_pendentes(chat_id):
 
     mensagens = listar_mensagens_pendentes(limite=10)
