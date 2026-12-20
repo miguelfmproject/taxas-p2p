@@ -1996,9 +1996,21 @@ def processar_comando_operacoes_pendentes(chat_id):
 
     if not operacoes:
 
+        teclado = {
+            "inline_keyboard": [
+                [
+                    {
+                        "text": "⬅️ Voltar ao painel",
+                        "callback_data": "admin:inicio"
+                    }
+                ]
+            ]
+        }
+
         enviar_mensagem(
             chat_id,
             "📥 Não existem operações pendentes.",
+            teclado=teclado,
             parse_mode=None
         )
 
@@ -2006,8 +2018,13 @@ def processar_comando_operacoes_pendentes(chat_id):
 
     partes = [
         f"📥 OPERAÇÕES PENDENTES: {len(operacoes)}",
-        ""
+        "",
+        "Selecione uma operação para abrir o atendimento:"
     ]
+
+    teclado = {
+        "inline_keyboard": []
+    }
 
     for operacao in operacoes:
 
@@ -2057,9 +2074,79 @@ def processar_comando_operacoes_pendentes(chat_id):
 
         partes.append("------------------------")
 
+        teclado["inline_keyboard"].append([
+            {
+                "text": f"#{operacao['id']} — {nome[:35]}",
+                "callback_data": f"admin:operacao:{operacao['id']}"
+            }
+        ])
+
+    teclado["inline_keyboard"].append([
+        {
+            "text": "⬅️ Voltar ao painel",
+            "callback_data": "admin:inicio"
+        }
+    ])
+
     enviar_mensagem(
         chat_id,
         "\n".join(partes),
+        teclado=teclado,
+        parse_mode=None
+    )
+
+
+def processar_selecao_operacao(chat_id, operation_id):
+
+    operacao = obter_operacao(operation_id)
+
+    if not operacao:
+
+        enviar_mensagem(
+            chat_id,
+            "⚠️ Operação não encontrada.",
+            parse_mode=None
+        )
+
+        return
+
+    status_ativos = (
+        "created",
+        "awaiting_payment",
+        "proof_received",
+        "payment_verification",
+        "payment_received",
+        "awaiting_payout",
+        "payout_sent"
+    )
+
+    if operacao.get("status") not in status_ativos:
+
+        enviar_mensagem(
+            chat_id,
+            "⚠️ Esta operação não está mais pendente.",
+            parse_mode=None
+        )
+
+        return
+
+    teclado = {
+        "inline_keyboard": [
+            [
+                {
+                    "text": "⬅️ Voltar às operações",
+                    "callback_data": "admin:operacoes"
+                }
+            ]
+        ]
+    }
+
+    enviar_mensagem(
+        chat_id,
+        f"📂 OPERAÇÃO #{operation_id}\n\n"
+        "Operação selecionada com sucesso.\n"
+        "O atendimento individual será disponibilizado na próxima etapa.",
+        teclado=teclado,
         parse_mode=None
     )
 
