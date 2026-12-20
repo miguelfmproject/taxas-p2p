@@ -810,7 +810,24 @@ def processar_calculo(chat_id, texto):
                         stage="quote_available",
                         direction=cliente["direcao"],
                         calculator=calculadora
-                )
+                    )
+
+                    operacao_ativa = obter_operacao_ativa_conversa(
+                        conversa_id
+                    )
+
+                    if operacao_ativa:
+
+                        operation_id = operacao_ativa["id"]
+
+                        vincular_cotacao_operacao(
+                            operation_id,
+                            cotacao_id
+                        )
+
+                        atualizar_painel_operacao_selecionada(
+                            operation_id
+                        )
                     
             else:
 
