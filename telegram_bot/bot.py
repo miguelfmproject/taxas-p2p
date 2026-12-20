@@ -1962,7 +1962,27 @@ def processar_callback_admin(callback_query):
     elif callback_data == "admin:operacoes":
 
         processar_comando_operacoes_pendentes(chat_id)
+        
+    elif callback_data and callback_data.startswith("admin:operacao:"):
 
+        identificador = callback_data.split(":")[-1]
+
+        try:
+            operation_id = int(identificador)
+
+            if operation_id <= 0:
+                raise ValueError
+
+            processar_selecao_operacao(chat_id, operation_id)
+
+        except ValueError:
+
+            enviar_mensagem(
+                chat_id,
+                "⚠️ Identificador de operação inválido.",
+                parse_mode=None
+            )
+            
     elif callback_data == "admin:recebimentos":
 
         processar_comando_recebimentos(chat_id)
