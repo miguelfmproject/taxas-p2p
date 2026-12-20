@@ -52,7 +52,10 @@ from telegram_bot.database import (
     registrar_confirmacao_recebimento_operacao,
     salvar_painel_operacao_admin,
     obter_painel_operacao_admin,
-    limpar_painel_operacao_admin
+    limpar_painel_operacao_admin,
+    salvar_painel_recebimento_admin,
+    obter_painel_recebimento_admin,
+    limpar_painel_recebimento_admin
 )
 
 from decimal import Decimal
