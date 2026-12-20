@@ -2203,7 +2203,9 @@ def processar_comando_operacoes_pendentes(chat_id):
 def processar_selecao_operacao(chat_id, operation_id):
 
     historico = obter_historico_operacao(operation_id)
-
+    
+    enviar_navegacao_admin(chat_id)
+    
     if not historico:
 
         enviar_mensagem(
