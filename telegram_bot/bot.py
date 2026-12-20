@@ -34,6 +34,7 @@ from telegram_bot.database import (
     criar_operacao_com_cotacoes_recentes,
     OperacaoAbertaError,
     obter_operacao_ativa_conversa,
+    listar_operacoes_pendentes,
     obter_operacao,
     atualizar_status_operacao,
     criar_evento_operacao,
