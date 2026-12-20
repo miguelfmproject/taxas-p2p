@@ -2249,7 +2249,8 @@ def processar_selecao_operacao(
 
     historico = obter_historico_operacao(operation_id)
     
-    enviar_navegacao_admin(chat_id)
+    if enviar_navegacao:
+        enviar_navegacao_admin(chat_id)
     
     if not historico:
 
