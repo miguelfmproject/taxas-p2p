@@ -2533,12 +2533,40 @@ def exibir_cotacoes_recebimento(
             "✅ Todas as cotações disponíveis já estão associadas."
         )
 
-    enviar_mensagem(
-        chat_id,
-        "\n".join(partes),
-        teclado=teclado if teclado["inline_keyboard"] else None,
-        parse_mode=None
-    )
+    if message_id:
+
+        dados = {
+            "chat_id": chat_id,
+            "message_id": message_id,
+            "reply_markup": json.dumps(
+                teclado if teclado["inline_keyboard"]
+                else {"inline_keyboard": []}
+            )
+        }
+
+        resposta = requests.post(
+            f"{BASE_URL}/editMessageReplyMarkup",
+            data=dados,
+            timeout=40
+        )
+
+        resposta.raise_for_status()
+
+        resultado = resposta.json()
+
+        if not resultado.get("ok"):
+            raise RuntimeError(
+                f"Erro ao atualizar botões: {resultado}"
+            )
+
+    else:
+
+        enviar_mensagem(
+            chat_id,
+            "\n".join(partes),
+            teclado=teclado if teclado["inline_keyboard"] else None,
+            parse_mode=None
+        )
 
 
 def processar_selecao_comprovante(chat_id, message_id):
