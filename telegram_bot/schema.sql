@@ -680,6 +680,20 @@ CREATE TABLE IF NOT EXISTS admin_operation_panels (
 
 
 -- ============================================================
+-- PAINEL ADMINISTRATIVO: RECEBIMENTO SELECIONADO
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS admin_payment_panels (
+    admin_chat_id BIGINT PRIMARY KEY,
+    payment_record_id BIGINT NOT NULL
+        REFERENCES payment_records(id) ON DELETE CASCADE,
+    telegram_message_id BIGINT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+
+-- ============================================================
 -- FIM DO SCHEMA REMITFLOW
 -- ============================================================
     
