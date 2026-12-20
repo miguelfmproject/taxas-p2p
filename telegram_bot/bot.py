@@ -2726,14 +2726,28 @@ def exibir_cotacoes_recebimento(
                 f"Erro ao atualizar mensagem: {resultado}"
             )
 
+        telegram_message_id = message_id
+
     else:
 
-        enviar_mensagem(
+        telegram_message_id = enviar_mensagem(
             chat_id,
             texto,
             teclado=teclado if teclado["inline_keyboard"] else None,
-            parse_mode=None
+            parse_mode=None,
+            retornar_message_id=True
         )
+
+        if not telegram_message_id:
+            raise RuntimeError(
+                "Não foi possível enviar a tela de associação."
+            )
+
+    salvar_painel_recebimento_admin(
+        chat_id,
+        payment_record_id,
+        telegram_message_id
+    )
 
 
 def processar_selecao_comprovante(chat_id, message_id):
