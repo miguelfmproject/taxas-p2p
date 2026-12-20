@@ -355,6 +355,11 @@ class TelegramWebhookHandler(BaseHTTPRequestHandler):
 
                         elif texto is not None:
 
+                            texto_fluxo = texto.strip()
+
+                            if texto_fluxo == "/start":
+                                texto_fluxo = "💱 Nueva cotización"
+                                
                             if mensagem_pertence_ao_fluxo_cotacao(
                                 texto.strip(),
                                 chat_id,
