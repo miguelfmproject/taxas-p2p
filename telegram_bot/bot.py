@@ -2290,10 +2290,7 @@ def processar_selecao_operacao(chat_id, operation_id):
 
         data = mensagem.get("created_at")
 
-        if data:
-            data_formatada = data.strftime("%d/%m/%Y às %H:%M")
-        else:
-            data_formatada = "Data não disponível"
+        data_formatada = formatar_data_hora_local(data)
 
         partes.append(
             f"Mensagem #{mensagem['id']} — {remetente}"
