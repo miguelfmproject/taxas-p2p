@@ -2155,10 +2155,7 @@ def processar_comando_operacoes_pendentes(chat_id):
 
         data = operacao.get("created_at")
 
-        if data:
-            data_formatada = data.strftime("%d/%m/%Y às %H:%M")
-        else:
-            data_formatada = "Data não disponível"
+        data_formatada = formatar_data_hora_local(data)
 
         partes.append(
             f"👤 Cliente: {nome}"
