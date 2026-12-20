@@ -3223,7 +3223,8 @@ def obter_historico_operacao(operation_id):
             "file_size": r[11],
             "operation_id": r[12],
             "payment_record_id": r[13],
-            "created_at": r[14]
+            "message_classification": r[14],
+            "created_at": r[15]
         }
         for r in resultados_mensagens
     ]
