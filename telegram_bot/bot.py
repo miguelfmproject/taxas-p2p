@@ -175,7 +175,7 @@ def enviar_mensagem(
         return False
 
 
-def enviar_arquivo_pendente(chat_id, mensagem):
+def enviar_arquivo_pendente(chat_id, mensagem, teclado=None):
 
     message_type = mensagem.get("message_type")
     file_id = mensagem.get("file_id")
@@ -209,13 +209,18 @@ def enviar_arquivo_pendente(chat_id, mensagem):
         f"Operação: {mensagem.get('operation_id') or 'Sem operação'}"
     )
 
+    dados = {
+        "chat_id": chat_id,
+        campo_arquivo: file_id,
+        "caption": legenda
+    }
+
+    if teclado:
+        dados["reply_markup"] = json.dumps(teclado)
+
     resposta = requests.post(
         f"{BASE_URL}/{metodo}",
-        data={
-            "chat_id": chat_id,
-            campo_arquivo: file_id,
-            "caption": legenda
-        },
+        data=dados,
         timeout=40
     )
 
