@@ -3189,6 +3189,7 @@ def obter_historico_operacao(operation_id):
             file_size,
             operation_id,
             payment_record_id,
+            message_classification,
             created_at
         FROM messages
         WHERE
