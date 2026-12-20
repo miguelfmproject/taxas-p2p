@@ -1897,8 +1897,8 @@ def enviar_painel_administrativo(chat_id):
         "inline_keyboard": [
             [
                 {
-                    "text": "📥 Mensagens pendentes",
-                    "callback_data": "admin:pendentes"
+                    "text": "📥 Operações pendentes",
+                    "callback_data": "admin:operacoes"
                 }
             ],
             [
