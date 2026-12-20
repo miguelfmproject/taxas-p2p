@@ -2243,7 +2243,8 @@ def processar_comando_operacoes_pendentes(chat_id):
 def processar_selecao_operacao(
     chat_id,
     operation_id,
-    message_id_painel=None
+    message_id_painel=None,
+    enviar_navegacao=True
 ):
 
     historico = obter_historico_operacao(operation_id)
