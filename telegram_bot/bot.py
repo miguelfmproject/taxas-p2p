@@ -2436,11 +2436,11 @@ def processar_selecao_operacao(chat_id, operation_id):
             )
 
 
-
 def exibir_cotacoes_recebimento(
     chat_id,
     payment_record_id,
-    mensagem_status=None
+    mensagem_status=None,
+    message_id=None
 ):
 
     recebimento = obter_recebimento(
