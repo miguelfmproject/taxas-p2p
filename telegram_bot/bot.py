@@ -2445,11 +2445,6 @@ def processar_selecao_operacao(
     if message_id_painel:
         return True
 
-            print(
-                f"ERRO AO REGISTRAR PAINEL DA OPERAÇÃO "
-                f"{operation_id}: {erro}"
-            )
-
     for mensagem in mensagens:
 
         if mensagem.get("message_type") not in (
