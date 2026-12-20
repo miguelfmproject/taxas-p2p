@@ -2013,6 +2013,35 @@ def processar_callback_admin(callback_query):
                 parse_mode=None
             )
 
+    elif callback_data and callback_data.startswith("admin:vincular:"):
+
+        identificadores = callback_data.split(":")
+
+        try:
+
+            if len(identificadores) != 4:
+                raise ValueError
+
+            payment_record_id = int(identificadores[2])
+            quote_id = int(identificadores[3])
+
+            if payment_record_id <= 0 or quote_id <= 0:
+                raise ValueError
+
+            processar_associacao_cotacao(
+                chat_id,
+                payment_record_id,
+                quote_id
+            )
+
+        except ValueError:
+
+            enviar_mensagem(
+                chat_id,
+                "⚠️ Identificadores de associação inválidos.",
+                parse_mode=None
+            )
+
     elif callback_data == "admin:recebimentos":
 
         processar_comando_recebimentos(chat_id)
