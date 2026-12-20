@@ -1980,6 +1980,7 @@ def formatar_data_hora_local(data):
 def enviar_painel_administrativo(chat_id):
 
     limpar_painel_operacao_admin(chat_id)
+    limpar_painel_recebimento_admin(chat_id)
 
     teclado = {
         "inline_keyboard": [
