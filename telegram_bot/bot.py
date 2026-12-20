@@ -1747,7 +1747,13 @@ def processar_mensagem_manual(mensagem):
         f"Tipo: {message_type} | "
         f"Classificação: {message_classification}"
     )
+    
+    if operation_id is not None:
 
+        atualizar_painel_operacao_selecionada(
+            operation_id
+        )
+        
     return True
 
 def processar_comprovante(mensagem):
