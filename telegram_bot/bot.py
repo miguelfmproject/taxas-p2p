@@ -103,7 +103,8 @@ def enviar_mensagem(
     chat_id,
     texto,
     teclado=None,
-    parse_mode="Markdown"
+    parse_mode="Markdown",
+    retornar_message_id=False
 ):
     dados = {
         "chat_id": chat_id,
