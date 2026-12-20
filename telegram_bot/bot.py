@@ -2651,7 +2651,8 @@ def processar_reabertura_recebimento(
 def processar_associacao_cotacao(
     chat_id,
     payment_record_id,
-    quote_id
+    quote_id,
+    message_id
 ):
 
     try:
