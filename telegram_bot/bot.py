@@ -2532,6 +2532,49 @@ def processar_selecao_comprovante(chat_id, message_id):
         )
 
 
+def processar_reabertura_recebimento(
+    chat_id,
+    payment_record_id
+):
+
+    try:
+
+        recebimento = obter_recebimento(
+            payment_record_id
+        )
+
+        if not recebimento:
+            raise ValueError("Recebimento não encontrado.")
+
+        exibir_cotacoes_recebimento(
+            chat_id,
+            payment_record_id,
+            "↩️ Comprovante já registrado. "
+            "Você pode continuar associando cotações."
+        )
+
+    except ValueError as erro:
+
+        enviar_mensagem(
+            chat_id,
+            f"⚠️ Não foi possível abrir o recebimento: {erro}",
+            parse_mode=None
+        )
+
+    except Exception as erro:
+
+        print(
+            f"ERRO AO REABRIR RECEBIMENTO "
+            f"{payment_record_id}: {erro}"
+        )
+
+        enviar_mensagem(
+            chat_id,
+            "❌ Ocorreu um erro ao abrir o recebimento.",
+            parse_mode=None
+        )
+
+
 def processar_associacao_cotacao(
     chat_id,
     payment_record_id,
