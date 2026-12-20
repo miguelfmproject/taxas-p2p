@@ -232,6 +232,20 @@ class TelegramWebhookHandler(BaseHTTPRequestHandler):
 
                             enviar_painel_administrativo(chat_id)
 
+                        elif texto_admin == "📥 Operações pendentes":
+
+                            from telegram_bot.bot import processar_comando_operacoes_pendentes
+
+                            processar_comando_operacoes_pendentes(chat_id)
+
+                        elif texto_admin == "💳 Recebimentos":
+
+                            processar_comando_recebimentos(chat_id)
+
+                        elif texto_admin == "🏠 Painel administrativo":
+
+                            enviar_painel_administrativo(chat_id)
+
                         elif comando_admin == "/pendentes":
 
                             processar_comando_pendentes(chat_id)
