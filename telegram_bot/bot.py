@@ -1959,9 +1959,9 @@ def processar_callback_admin(callback_query):
 
         enviar_painel_administrativo(chat_id)
 
-    elif callback_data == "admin:pendentes":
+    elif callback_data == "admin:operacoes":
 
-        processar_comando_pendentes(chat_id)
+        processar_comando_operacoes_pendentes(chat_id)
 
     elif callback_data == "admin:recebimentos":
 
