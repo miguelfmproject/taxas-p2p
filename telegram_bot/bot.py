@@ -168,7 +168,11 @@ def enviar_mensagem(
                 f"ERRO AO REGISTRAR RESPOSTA NO POSTGRESQL: {erro}"
             )
 
-        return True
+        return (
+            telegram_message_id
+            if retornar_message_id
+            else True
+        )
 
     except Exception as erro:
 
