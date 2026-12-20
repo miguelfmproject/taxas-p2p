@@ -2321,6 +2321,111 @@ def processar_selecao_operacao(chat_id, operation_id):
             )
 
 
+
+def exibir_cotacoes_recebimento(
+    chat_id,
+    payment_record_id,
+    mensagem_status=None
+):
+
+    recebimento = obter_recebimento(
+        payment_record_id
+    )
+
+    if not recebimento:
+        raise ValueError("Recebimento não encontrado.")
+
+    cotacoes = listar_cotacoes_recebimento(
+        payment_record_id
+    )
+
+    cotacoes_associadas = set(
+        recebimento.get("quote_ids") or []
+    )
+
+    partes = [
+        "📎 ASSOCIAÇÃO DE COTAÇÕES",
+        "",
+        f"Recebimento: #{payment_record_id}",
+        f"Operação: #{recebimento['operation_id']}",
+        ""
+    ]
+
+    if mensagem_status:
+        partes.append(mensagem_status)
+        partes.append("")
+
+    partes.append(
+        f"Cotações disponíveis: {len(cotacoes)}"
+    )
+
+    partes.append(
+        f"Cotações associadas: {len(cotacoes_associadas)}"
+    )
+
+    partes.append("")
+    partes.append(
+        "Selecione cada cotação que corresponde a este comprovante:"
+    )
+    partes.append("")
+
+    teclado = {
+        "inline_keyboard": []
+    }
+
+    for cotacao in cotacoes:
+
+        quote_id = cotacao["id"]
+
+        partes.append(
+            f"Cotação #{quote_id}"
+        )
+
+        partes.append(
+            f"Calculadora: {cotacao['calculator_type']}"
+        )
+
+        partes.append(
+            f"Valor de entrada: {cotacao['input_amount']}"
+        )
+
+        if quote_id in cotacoes_associadas:
+
+            partes.append("✅ Já associada")
+
+        else:
+
+            teclado["inline_keyboard"].append([
+                {
+                    "text": f"➕ Associar cotação #{quote_id}",
+                    "callback_data": (
+                        f"admin:vincular:{payment_record_id}:{quote_id}"
+                    )
+                }
+            ])
+
+        partes.append("------------------------")
+
+    if not cotacoes:
+
+        partes.append(
+            "Não existem cotações de cliente vinculadas a esta operação."
+        )
+
+    if cotacoes and len(cotacoes_associadas) == len(cotacoes):
+
+        partes.append(
+            "✅ Todas as cotações disponíveis já estão associadas."
+        )
+
+    enviar_mensagem(
+        chat_id,
+        "\n".join(partes),
+        teclado=teclado if teclado["inline_keyboard"] else None,
+        parse_mode=None
+    )
+
+
 def processar_selecao_comprovante(chat_id, message_id):
 
     try:
@@ -2329,48 +2434,10 @@ def processar_selecao_comprovante(chat_id, message_id):
             message_id
         )
 
-        cotacoes = listar_cotacoes_recebimento(
-            payment_record_id
-        )
-
-        partes = [
-            "✅ COMPROVANTE REGISTRADO",
-            "",
-            f"Mensagem: #{message_id}",
-            f"Recebimento: #{payment_record_id}",
-            "",
-            f"Cotações disponíveis na operação: {len(cotacoes)}",
-            ""
-        ]
-
-        if cotacoes:
-
-            for cotacao in cotacoes:
-
-                partes.append(
-                    f"Cotação #{cotacao['id']}"
-                )
-
-                partes.append(
-                    f"Calculadora: {cotacao['calculator_type']}"
-                )
-
-                partes.append(
-                    f"Valor de entrada: {cotacao['input_amount']}"
-                )
-
-                partes.append("------------------------")
-
-        else:
-
-            partes.append(
-                "Não existem cotações de cliente vinculadas a esta operação."
-            )
-
-        enviar_mensagem(
+        exibir_cotacoes_recebimento(
             chat_id,
-            "\n".join(partes),
-            parse_mode=None
+            payment_record_id,
+            "✅ Comprovante registrado com sucesso."
         )
 
     except ValueError as erro:
@@ -2391,6 +2458,68 @@ def processar_selecao_comprovante(chat_id, message_id):
         enviar_mensagem(
             chat_id,
             "❌ Ocorreu um erro ao registrar o comprovante.",
+            parse_mode=None
+        )
+
+
+def processar_associacao_cotacao(
+    chat_id,
+    payment_record_id,
+    quote_id
+):
+
+    try:
+
+        recebimento = obter_recebimento(
+            payment_record_id
+        )
+
+        if not recebimento:
+            raise ValueError("Recebimento não encontrado.")
+
+        cotacoes = listar_cotacoes_recebimento(
+            payment_record_id
+        )
+
+        cotacoes_validas = {
+            cotacao["id"]
+            for cotacao in cotacoes
+        }
+
+        if quote_id not in cotacoes_validas:
+            raise ValueError(
+                "Esta cotação não pertence à operação do comprovante."
+            )
+
+        associar_cotacoes_recebimento(
+            payment_record_id,
+            [quote_id]
+        )
+
+        exibir_cotacoes_recebimento(
+            chat_id,
+            payment_record_id,
+            f"✅ Cotação #{quote_id} associada com sucesso."
+        )
+
+    except ValueError as erro:
+
+        enviar_mensagem(
+            chat_id,
+            f"⚠️ Não foi possível associar a cotação: {erro}",
+            parse_mode=None
+        )
+
+    except Exception as erro:
+
+        print(
+            f"ERRO AO ASSOCIAR COTAÇÃO {quote_id} "
+            f"AO RECEBIMENTO {payment_record_id}: {erro}"
+        )
+
+        enviar_mensagem(
+            chat_id,
+            "❌ Ocorreu um erro ao associar a cotação.",
             parse_mode=None
         )
 
