@@ -2099,9 +2099,9 @@ def processar_comando_operacoes_pendentes(chat_id):
 
 def processar_selecao_operacao(chat_id, operation_id):
 
-    operacao = obter_operacao(operation_id)
+    historico = obter_historico_operacao(operation_id)
 
-    if not operacao:
+    if not historico:
 
         enviar_mensagem(
             chat_id,
@@ -2110,6 +2110,8 @@ def processar_selecao_operacao(chat_id, operation_id):
         )
 
         return
+
+    operacao = historico["operacao"]
 
     status_ativos = (
         "created",
@@ -2131,6 +2133,86 @@ def processar_selecao_operacao(chat_id, operation_id):
 
         return
 
+    mensagens = historico.get("mensagens") or []
+    recebimentos = historico.get("recebimentos") or []
+
+    status_operacao = {
+        "created": "Criada",
+        "awaiting_payment": "Aguardando pagamento",
+        "proof_received": "Comprovante recebido",
+        "payment_verification": "Pagamento em verificação",
+        "payment_received": "Pagamento recebido",
+        "awaiting_payout": "Aguardando pagamento ao beneficiário",
+        "payout_sent": "Pagamento ao beneficiário registrado"
+    }
+
+    partes = [
+        f"📂 OPERAÇÃO #{operation_id}",
+        "",
+        f"Status: {status_operacao.get(operacao.get('status'), operacao.get('status'))}",
+        f"Mensagens vinculadas: {len(mensagens)}",
+        f"Registros de recebimento: {len(recebimentos)}",
+        "",
+        "📨 HISTÓRICO DE MENSAGENS",
+        ""
+    ]
+
+    if not mensagens:
+
+        partes.append(
+            "Nenhuma mensagem está vinculada diretamente a esta operação."
+        )
+
+    for mensagem in mensagens:
+
+        remetentes = {
+            "customer": "Cliente",
+            "admin": "Administrador",
+            "bot": "Bot"
+        }
+
+        direcoes = {
+            "incoming": "Recebida",
+            "outgoing": "Enviada"
+        }
+
+        remetente = remetentes.get(
+            mensagem.get("sender_type"),
+            "Desconhecido"
+        )
+
+        direcao = direcoes.get(
+            mensagem.get("direction"),
+            ""
+        )
+
+        data = mensagem.get("created_at")
+
+        if data:
+            data_formatada = data.strftime("%d/%m/%Y às %H:%M")
+        else:
+            data_formatada = "Data não disponível"
+
+        partes.append(
+            f"Mensagem #{mensagem['id']} — {remetente}"
+        )
+
+        partes.append(
+            f"{direcao} | {data_formatada}"
+        )
+
+        if mensagem.get("content"):
+            partes.append(
+                mensagem["content"][:500]
+            )
+
+        if mensagem.get("file_name"):
+            partes.append(
+                f"Arquivo: {mensagem['file_name']}"
+            )
+
+        partes.append("------------------------")
+
     teclado = {
         "inline_keyboard": [
             [
@@ -2138,18 +2220,54 @@ def processar_selecao_operacao(chat_id, operation_id):
                     "text": "⬅️ Voltar às operações",
                     "callback_data": "admin:operacoes"
                 }
+            ],
+            [
+                {
+                    "text": "🏠 Voltar ao painel",
+                    "callback_data": "admin:inicio"
+                }
             ]
         ]
     }
 
     enviar_mensagem(
         chat_id,
-        f"📂 OPERAÇÃO #{operation_id}\n\n"
-        "Operação selecionada com sucesso.\n"
-        "O atendimento individual será disponibilizado na próxima etapa.",
+        "\n".join(partes),
         teclado=teclado,
         parse_mode=None
     )
+
+    for mensagem in mensagens:
+
+        if mensagem.get("message_type") not in (
+            "photo",
+            "document"
+        ):
+            continue
+
+        if not mensagem.get("file_id"):
+            continue
+
+        try:
+
+            enviar_arquivo_pendente(
+                chat_id,
+                {
+                    "id": mensagem["id"],
+                    "message_type": mensagem["message_type"],
+                    "file_id": mensagem["file_id"],
+                    "first_name": "Histórico da operação",
+                    "last_name": "",
+                    "operation_id": operation_id
+                }
+            )
+
+        except Exception as erro:
+
+            print(
+                f"ERRO AO ENVIAR ARQUIVO DA OPERAÇÃO "
+                f"{operation_id}, MENSAGEM {mensagem['id']}: {erro}"
+            )
 
 
 def processar_comando_pendentes(chat_id):
