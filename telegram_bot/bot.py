@@ -1965,7 +1965,8 @@ def enviar_painel_administrativo(chat_id):
         teclado=teclado,
         parse_mode=None
     )
-
+    
+    enviar_navegacao_admin(chat_id)
 
 def processar_callback_admin(callback_query):
 
