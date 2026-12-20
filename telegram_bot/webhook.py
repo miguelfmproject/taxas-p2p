@@ -361,7 +361,7 @@ class TelegramWebhookHandler(BaseHTTPRequestHandler):
                                 texto_fluxo = "💱 Nueva cotización"
                                 
                             if mensagem_pertence_ao_fluxo_cotacao(
-                                texto.strip(),
+                                texto_fluxo,
                                 chat_id,
                                 conversa
                             ):
