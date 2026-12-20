@@ -1589,6 +1589,107 @@ def obter_operacao_ativa_conversa(conversation_id):
     }
 
 
+def listar_operacoes_pendentes(limite=20):
+    """
+    Lista operações ainda abertas para atendimento administrativo.
+    """
+    limite = max(1, min(int(limite), 100))
+
+    sql = """
+        SELECT
+            o.id,
+            o.status,
+            o.created_at,
+            cu.first_name,
+            cu.last_name,
+
+            BOOL_OR(
+                q.calculator_type IN (
+                    'brasil_venezuela_reais_enviar',
+                    'brasil_venezuela_dolares_receber',
+                    'brasil_venezuela_bolivares_receber'
+                )
+            ) AS brasil_venezuela,
+
+            BOOL_OR(
+                q.calculator_type IN (
+                    'venezuela_brasil_dolares_converter',
+                    'venezuela_brasil_bolivares_enviar',
+                    'venezuela_brasil_reais_receber'
+                )
+            ) AS venezuela_brasil
+
+        FROM operations o
+
+        INNER JOIN conversations c
+            ON c.id = o.conversation_id
+
+        INNER JOIN customers cu
+            ON cu.id = c.customer_id
+
+        LEFT JOIN operation_quotes oq
+            ON oq.operation_id = o.id
+
+        LEFT JOIN quotes q
+            ON q.id = oq.quote_id
+            AND q.quote_kind = 'customer'
+
+        WHERE o.status IN (
+            'created',
+            'awaiting_payment',
+            'proof_received',
+            'payment_verification',
+            'payment_received',
+            'awaiting_payout',
+            'payout_sent'
+        )
+
+        GROUP BY
+            o.id,
+            o.status,
+            o.created_at,
+            cu.first_name,
+            cu.last_name
+
+        ORDER BY
+            o.created_at ASC,
+            o.id ASC
+
+        LIMIT %s;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(sql, (limite,))
+            resultados = cursor.fetchall()
+
+    operacoes = []
+
+    for r in resultados:
+        brasil_venezuela = bool(r[5])
+        venezuela_brasil = bool(r[6])
+
+        if brasil_venezuela and venezuela_brasil:
+            direcao = "mista"
+        elif brasil_venezuela:
+            direcao = "brasil_venezuela"
+        elif venezuela_brasil:
+            direcao = "venezuela_brasil"
+        else:
+            direcao = "nao_identificada"
+
+        operacoes.append({
+            "id": r[0],
+            "status": r[1],
+            "created_at": r[2],
+            "first_name": r[3],
+            "last_name": r[4],
+            "direction": direcao
+        })
+
+    return operacoes
+
+
 #============================================================
 # RECEBIMENTOS
 #============================================================
