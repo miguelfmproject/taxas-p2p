@@ -2540,11 +2540,14 @@ def exibir_cotacoes_recebimento(
             "✅ Todas as cotações disponíveis já estão associadas."
         )
 
+    texto = "\n".join(partes)
+
     if message_id:
 
         dados = {
             "chat_id": chat_id,
             "message_id": message_id,
+            "text": texto,
             "reply_markup": json.dumps(
                 teclado if teclado["inline_keyboard"]
                 else {"inline_keyboard": []}
@@ -2552,7 +2555,7 @@ def exibir_cotacoes_recebimento(
         }
 
         resposta = requests.post(
-            f"{BASE_URL}/editMessageReplyMarkup",
+            f"{BASE_URL}/editMessageText",
             data=dados,
             timeout=40
         )
@@ -2563,14 +2566,14 @@ def exibir_cotacoes_recebimento(
 
         if not resultado.get("ok"):
             raise RuntimeError(
-                f"Erro ao atualizar botões: {resultado}"
+                f"Erro ao atualizar mensagem: {resultado}"
             )
 
     else:
 
         enviar_mensagem(
             chat_id,
-            "\n".join(partes),
+            texto,
             teclado=teclado if teclado["inline_keyboard"] else None,
             parse_mode=None
         )
