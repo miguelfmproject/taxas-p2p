@@ -1900,7 +1900,11 @@ def processar_comprovante(mensagem):
         f"Operação ID: {operation_id} | "
         f"Tipo: {message_type}"
     )
-
+    
+    atualizar_painel_operacao_selecionada(
+        operation_id
+    )
+    
     # --------------------------------------------------------
     # CONFIRMAR RECEBIMENTO AO CLIENTE
     # --------------------------------------------------------
