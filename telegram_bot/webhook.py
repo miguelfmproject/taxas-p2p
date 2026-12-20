@@ -391,7 +391,7 @@ class TelegramWebhookHandler(BaseHTTPRequestHandler):
 
                                 processar_mensagem(
                                     chat_id,
-                                    texto
+                                    texto_fluxo
                                 )
 
                             else:
