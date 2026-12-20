@@ -1989,6 +1989,30 @@ def processar_callback_admin(callback_query):
                 parse_mode=None
             )
             
+    elif callback_data and callback_data.startswith("admin:comprovante:"):
+
+        identificador = callback_data.split(":")[-1]
+
+        try:
+
+            message_id = int(identificador)
+
+            if message_id <= 0:
+                raise ValueError
+
+            processar_selecao_comprovante(
+                chat_id,
+                message_id
+            )
+
+        except ValueError:
+
+            enviar_mensagem(
+                chat_id,
+                "⚠️ Identificador de mensagem inválido.",
+                parse_mode=None
+            )
+
     elif callback_data == "admin:recebimentos":
 
         processar_comando_recebimentos(chat_id)
