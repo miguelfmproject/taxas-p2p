@@ -2309,7 +2309,8 @@ def processar_selecao_operacao(chat_id, operation_id):
                     "first_name": "Histórico da operação",
                     "last_name": "",
                     "operation_id": operation_id
-                }
+                },
+                teclado=teclado
             )
 
         except Exception as erro:
