@@ -2134,6 +2134,8 @@ def processar_callback_admin(callback_query):
 
 def processar_comando_operacoes_pendentes(chat_id):
 
+    limpar_painel_operacao_admin(chat_id)
+
     operacoes = listar_operacoes_pendentes(limite=20)
     
     enviar_navegacao_admin(chat_id)
