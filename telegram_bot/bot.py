@@ -2056,6 +2056,30 @@ def processar_callback_admin(callback_query):
                 parse_mode=None
             )
 
+    elif callback_data and callback_data.startswith("admin:abrir_recebimento:"):
+
+        identificador = callback_data.split(":")[-1]
+
+        try:
+
+            payment_record_id = int(identificador)
+
+            if payment_record_id <= 0:
+                raise ValueError
+
+            processar_reabertura_recebimento(
+                chat_id,
+                payment_record_id
+            )
+
+        except ValueError:
+
+            enviar_mensagem(
+                chat_id,
+                "⚠️ Identificador de recebimento inválido.",
+                parse_mode=None
+            )
+
     elif callback_data and callback_data.startswith("admin:vincular:"):
 
         identificadores = callback_data.split(":")
