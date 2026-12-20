@@ -2366,12 +2366,36 @@ def processar_selecao_operacao(chat_id, operation_id):
         ]
     }
 
-    enviar_mensagem(
+    telegram_message_id = enviar_mensagem(
         chat_id,
         "\n".join(partes),
         teclado=teclado,
-        parse_mode=None
+        parse_mode=None,
+        retornar_message_id=True
     )
+
+    if telegram_message_id:
+
+        try:
+
+            salvar_painel_operacao_admin(
+                admin_chat_id=chat_id,
+                operation_id=operation_id,
+                telegram_message_id=telegram_message_id
+            )
+
+            print(
+                f"Painel administrativo registrado: "
+                f"Operação {operation_id} | "
+                f"Mensagem Telegram {telegram_message_id}"
+            )
+
+        except Exception as erro:
+
+            print(
+                f"ERRO AO REGISTRAR PAINEL DA OPERAÇÃO "
+                f"{operation_id}: {erro}"
+            )
 
     for mensagem in mensagens:
 
