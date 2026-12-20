@@ -2391,6 +2391,27 @@ def processar_selecao_operacao(chat_id, operation_id):
                     ]
                 ]
             }
+
+        elif (
+            mensagem.get("direction") == "incoming"
+            and mensagem.get("sender_type") == "customer"
+            and mensagem.get("message_classification") == "payment_proof"
+            and mensagem.get("payment_record_id")
+        ):
+
+            teclado = {
+                "inline_keyboard": [
+                    [
+                        {
+                            "text": "🔗 Continuar associações",
+                            "callback_data": (
+                                f"admin:abrir_recebimento:"
+                                f"{mensagem['payment_record_id']}"
+                            )
+                        }
+                    ]
+                ]
+            }
             
         try:
 
