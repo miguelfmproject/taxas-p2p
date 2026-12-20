@@ -666,6 +666,20 @@ CREATE INDEX IF NOT EXISTS idx_operation_events_operation_created
 
 
 -- ============================================================
+-- PAINEL ADMINISTRATIVO: OPERAÇÃO SELECIONADA
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS admin_operation_panels (
+    admin_chat_id BIGINT PRIMARY KEY,
+    operation_id BIGINT NOT NULL
+        REFERENCES operations(id) ON DELETE CASCADE,
+    telegram_message_id BIGINT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+
+-- ============================================================
 -- FIM DO SCHEMA REMITFLOW
 -- ============================================================
     
