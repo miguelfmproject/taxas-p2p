@@ -2686,7 +2686,7 @@ def processar_associacao_cotacao(
         exibir_cotacoes_recebimento(
             chat_id,
             payment_record_id,
-            f"✅ Cotação #{quote_id} associada com sucesso."
+            message_id=message_id
         )
 
     except ValueError as erro:
