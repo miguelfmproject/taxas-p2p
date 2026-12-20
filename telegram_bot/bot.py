@@ -2276,7 +2276,28 @@ def processar_selecao_operacao(chat_id, operation_id):
 
         if not mensagem.get("file_id"):
             continue
+            
+        teclado = None
 
+        if (
+            mensagem.get("direction") == "incoming"
+            and mensagem.get("sender_type") == "customer"
+            and mensagem.get("message_classification") == "pending"
+        ):
+
+            teclado = {
+                "inline_keyboard": [
+                    [
+                        {
+                            "text": "📎 Selecionar como comprovante",
+                            "callback_data": (
+                                f"admin:comprovante:{mensagem['id']}"
+                            )
+                        }
+                    ]
+                ]
+            }
+            
         try:
 
             enviar_arquivo_pendente(
