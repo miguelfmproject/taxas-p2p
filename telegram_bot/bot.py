@@ -2999,6 +2999,7 @@ def processar_comando_pendentes(chat_id):
 def processar_comando_recebimentos(chat_id):
 
     limpar_painel_operacao_admin(chat_id)
+    limpar_painel_recebimento_admin(chat_id)
 
     recebimentos = listar_recebimentos_pendentes(limite=10)
 
