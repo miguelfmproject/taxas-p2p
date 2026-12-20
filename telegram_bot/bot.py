@@ -49,7 +49,8 @@ from telegram_bot.database import (
     associar_cotacoes_recebimento,
     listar_cotacoes_recebimento,
     obter_recebimento,
-    registrar_confirmacao_recebimento_operacao
+    registrar_confirmacao_recebimento_operacao,
+    salvar_painel_operacao_admin
 )
 
 from decimal import Decimal
