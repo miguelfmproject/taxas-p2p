@@ -36,6 +36,7 @@ from telegram_bot.database import (
     obter_operacao_ativa_conversa,
     listar_operacoes_pendentes,
     obter_operacao,
+    obter_historico_operacao,
     atualizar_status_operacao,
     criar_evento_operacao,
     listar_mensagens_pendentes,
