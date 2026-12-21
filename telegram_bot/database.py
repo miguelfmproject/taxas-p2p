@@ -1351,12 +1351,17 @@ def criar_operacao_com_cotacoes_recentes(conversation_id):
             cursor.execute(
                 """
                 SELECT id
-                FROM quotes
+                FROM quotes q
                 WHERE
-                    conversation_id = %s
-                    AND quote_kind = 'customer'
-                    AND created_at >= NOW() - INTERVAL '24 hours'
-                ORDER BY created_at ASC, id ASC;
+                    q.conversation_id = %s
+                    AND q.quote_kind = 'customer'
+                    AND q.created_at >= NOW() - INTERVAL '24 hours'
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM operation_quotes oq
+                        WHERE oq.quote_id = q.id
+                    )
+                ORDER BY q.created_at ASC, q.id ASC;
                 """,
                 (conversation_id,)
             )
