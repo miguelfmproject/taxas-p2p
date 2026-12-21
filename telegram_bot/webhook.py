@@ -230,7 +230,12 @@ class TelegramWebhookHandler(BaseHTTPRequestHandler):
                             else ""
                         )
 
-                        if mensagem.get("photo") or mensagem.get("document"):
+                        if (
+                            mensagem.get("photo")
+                            or mensagem.get("document")
+                            or mensagem.get("voice")
+                            or mensagem.get("audio")
+                        ):
 
                             encaminhar_arquivo_admin(
                                 chat_id,
