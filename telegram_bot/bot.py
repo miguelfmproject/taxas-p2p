@@ -1777,8 +1777,46 @@ def processar_mensagem_manual(mensagem):
         atualizar_painel_operacao_selecionada(
             operation_id
         )
-        
+
+        if message_type in ("photo", "document"):
+
+            teclado = {
+                "inline_keyboard": [
+                    [
+                        {
+                            "text": "📎 Selecionar como comprovante",
+                            "callback_data": (
+                                f"admin:comprovante:{mensagem_id}"
+                            )
+                        }
+                    ]
+                ]
+            }
+
+            try:
+
+                enviar_arquivo_pendente(
+                    int(ADMIN_TELEGRAM_USER_ID),
+                    {
+                        "id": mensagem_id,
+                        "message_type": message_type,
+                        "file_id": file_id,
+                        "first_name": usuario.get("first_name"),
+                        "last_name": usuario.get("last_name"),
+                        "operation_id": operation_id
+                    },
+                    teclado=teclado
+                )
+
+            except Exception as erro:
+
+                print(
+                    f"ERRO AO ENVIAR NOVO ARQUIVO "
+                    f"DA OPERAÇÃO {operation_id}: {erro}"
+                )
+
     return True
+
 
 def processar_comprovante(mensagem):
 
