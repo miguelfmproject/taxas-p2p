@@ -319,6 +319,171 @@ def encaminhar_mensagem_admin(chat_id_admin, texto, admin_id):
         return False
 
 
+def encaminhar_arquivo_admin(chat_id_admin, mensagem, admin_id):
+
+    painel = obter_painel_operacao_admin(
+        chat_id_admin
+    )
+
+    if not painel:
+
+        enviar_mensagem(
+            chat_id_admin,
+            "⚠️ Nenhuma operação está selecionada.",
+            parse_mode=None
+        )
+
+        return False
+
+    operation_id = painel["operation_id"]
+
+    operacao = obter_operacao(
+        operation_id
+    )
+
+    status_ativos = (
+        "created",
+        "awaiting_payment",
+        "proof_received",
+        "payment_verification",
+        "payment_received",
+        "awaiting_payout",
+        "payout_sent"
+    )
+
+    if not operacao or operacao["status"] not in status_ativos:
+
+        enviar_mensagem(
+            chat_id_admin,
+            "⚠️ A operação selecionada não está ativa.",
+            parse_mode=None
+        )
+
+        return False
+
+    conversation_id = operacao["conversation_id"]
+
+    conversa = obter_dados_conversa(
+        conversation_id
+    )
+
+    if not conversa or conversa["status"] != "manual":
+
+        enviar_mensagem(
+            chat_id_admin,
+            "⚠️ A conversa não está em atendimento manual.",
+            parse_mode=None
+        )
+
+        return False
+
+    if mensagem.get("photo"):
+
+        arquivo = mensagem["photo"][-1]
+        message_type = "photo"
+        metodo = "sendPhoto"
+        campo_arquivo = "photo"
+        file_name = None
+        mime_type = None
+
+    elif mensagem.get("document"):
+
+        arquivo = mensagem["document"]
+        message_type = "document"
+        metodo = "sendDocument"
+        campo_arquivo = "document"
+        file_name = mensagem["document"].get("file_name")
+        mime_type = mensagem["document"].get("mime_type")
+
+    else:
+
+        return False
+
+    file_id = arquivo.get("file_id")
+
+    if not file_id:
+
+        enviar_mensagem(
+            chat_id_admin,
+            "⚠️ Não foi possível identificar o arquivo enviado.",
+            parse_mode=None
+        )
+
+        return False
+
+    legenda = mensagem.get("caption")
+
+    dados = {
+        "chat_id": conversa["chat_id"],
+        campo_arquivo: file_id
+    }
+
+    if legenda:
+        dados["caption"] = legenda
+
+    try:
+
+        resposta = requests.post(
+            f"{BASE_URL}/{metodo}",
+            data=dados,
+            timeout=40
+        )
+
+        resposta.raise_for_status()
+
+        resultado = resposta.json()
+
+        if not resultado.get("ok"):
+
+            raise RuntimeError(
+                f"Telegram recusou o arquivo: {resultado}"
+            )
+
+        mensagem_enviada = resultado.get("result", {})
+
+        telegram_message_id = mensagem_enviada.get("message_id")
+
+        mensagem_id = salvar_mensagem(
+            conversation_id=conversation_id,
+            telegram_message_id=telegram_message_id,
+            direction="outgoing",
+            message_type=message_type,
+            content=legenda,
+            file_id=file_id,
+            sender_type="admin",
+            sender_telegram_user_id=admin_id,
+            file_unique_id=arquivo.get("file_unique_id"),
+            file_name=file_name,
+            mime_type=mime_type,
+            file_size=arquivo.get("file_size"),
+            operation_id=operation_id,
+            message_classification="conversation"
+        )
+
+        print(
+            f"Arquivo administrativo encaminhado. "
+            f"Mensagem ID: {mensagem_id} | "
+            f"Operação: {operation_id} | "
+            f"Tipo: {message_type}"
+        )
+
+        return True
+
+    except Exception as erro:
+
+        print(
+            f"ERRO AO ENCAMINHAR ARQUIVO ADMINISTRATIVO: {erro}"
+        )
+
+        enviar_mensagem(
+            chat_id_admin,
+            "❌ Não foi possível encaminhar o arquivo ao cliente.",
+            parse_mode=None
+        )
+
+        return False
+
+
 def enviar_arquivo_pendente(chat_id, mensagem, teclado=None):
 
     message_type = mensagem.get("message_type")
