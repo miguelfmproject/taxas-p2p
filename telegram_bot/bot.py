@@ -188,6 +188,137 @@ def enviar_mensagem(
         return False
 
 
+def encaminhar_mensagem_admin(chat_id_admin, texto, admin_id):
+
+    painel = obter_painel_operacao_admin(
+        chat_id_admin
+    )
+
+    if not painel:
+
+        enviar_mensagem(
+            chat_id_admin,
+            "⚠️ Nenhuma operação está selecionada.\n\n"
+            "Abra uma operação no painel antes de enviar mensagens.",
+            parse_mode=None
+        )
+
+        return False
+
+    operation_id = painel["operation_id"]
+
+    operacao = obter_operacao(
+        operation_id
+    )
+
+    if not operacao:
+
+        enviar_mensagem(
+            chat_id_admin,
+            "⚠️ A operação selecionada não foi encontrada.",
+            parse_mode=None
+        )
+
+        return False
+
+    status_ativos = (
+        "created",
+        "awaiting_payment",
+        "proof_received",
+        "payment_verification",
+        "payment_received",
+        "awaiting_payout",
+        "payout_sent"
+    )
+
+    if operacao["status"] not in status_ativos:
+
+        enviar_mensagem(
+            chat_id_admin,
+            "⚠️ Esta operação não está mais ativa.",
+            parse_mode=None
+        )
+
+        return False
+
+    conversation_id = operacao["conversation_id"]
+
+    conversa = obter_dados_conversa(
+        conversation_id
+    )
+
+    if not conversa or conversa["status"] != "manual":
+
+        enviar_mensagem(
+            chat_id_admin,
+            "⚠️ A conversa não está em atendimento manual.",
+            parse_mode=None
+        )
+
+        return False
+
+    chat_id_cliente = conversa["chat_id"]
+
+    try:
+
+        resposta = requests.post(
+            f"{BASE_URL}/sendMessage",
+            data={
+                "chat_id": chat_id_cliente,
+                "text": texto
+            },
+            timeout=40
+        )
+
+        resposta.raise_for_status()
+
+        resultado = resposta.json()
+
+        if not resultado.get("ok"):
+
+            raise RuntimeError(
+                f"Telegram recusou a mensagem: {resultado}"
+            )
+
+        telegram_message_id = (
+            resultado.get("result", {}).get("message_id")
+        )
+
+        mensagem_id = salvar_mensagem(
+            conversation_id=conversation_id,
+            telegram_message_id=telegram_message_id,
+            direction="outgoing",
+            message_type="text",
+            content=texto,
+            sender_type="admin",
+            sender_telegram_user_id=admin_id,
+            operation_id=operation_id,
+            message_classification="conversation"
+        )
+
+        print(
+            f"Mensagem administrativa encaminhada. "
+            f"Mensagem ID: {mensagem_id} | "
+            f"Operação: {operation_id}"
+        )
+
+        return True
+
+    except Exception as erro:
+
+        print(
+            f"ERRO AO ENCAMINHAR MENSAGEM ADMINISTRATIVA: {erro}"
+        )
+
+        enviar_mensagem(
+            chat_id_admin,
+            "❌ Não foi possível encaminhar a mensagem ao cliente.",
+            parse_mode=None
+        )
+
+        return False
+
+
 def enviar_arquivo_pendente(chat_id, mensagem, teclado=None):
 
     message_type = mensagem.get("message_type")
