@@ -303,6 +303,14 @@ class TelegramWebhookHandler(BaseHTTPRequestHandler):
                                 texto_admin
                             )
 
+                        elif texto_admin and not texto_admin.startswith("/"):
+
+                            encaminhar_mensagem_admin(
+                                chat_id,
+                                texto_admin,
+                                telegram_user_id
+                            )
+                            
                         # A conta administrativa nunca entra
                         # no fluxo de atendimento dos clientes.
 
