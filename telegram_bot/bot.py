@@ -1922,6 +1922,7 @@ def processar_comprovante(mensagem):
         file_name=file_name,
         mime_type=mime_type,
         file_size=file_size,
+        message_classification="pending",
         operation_id=operation_id
     )
 
