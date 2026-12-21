@@ -230,6 +230,19 @@ class TelegramWebhookHandler(BaseHTTPRequestHandler):
                             else ""
                         )
 
+                        if mensagem.get("photo") or mensagem.get("document"):
+
+                            encaminhar_arquivo_admin(
+                                chat_id,
+                                mensagem,
+                                telegram_user_id
+                            )
+
+                            self.send_response(200)
+                            self.end_headers()
+                            self.wfile.write(b"OK")
+                            return
+                            
                         if comando_admin in ("/start", "/painel"):
 
                             enviar_painel_administrativo(chat_id)
