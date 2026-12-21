@@ -2318,6 +2318,60 @@ def atualizar_painel_operacao_selecionada(
         return False
 
 
+def atualizar_painel_recebimento_selecionado(
+    operation_id
+):
+    """
+    Atualiza a tela de associação de cotações somente quando
+    o recebimento selecionado pertence à operação informada.
+    """
+
+    if (
+        isinstance(operation_id, bool)
+        or not isinstance(operation_id, int)
+        or operation_id <= 0
+    ):
+        return False
+
+    try:
+
+        painel = obter_painel_recebimento_admin(
+            int(ADMIN_TELEGRAM_USER_ID)
+        )
+
+        if not painel:
+            return False
+
+        payment_record_id = painel["payment_record_id"]
+
+        recebimento = obter_recebimento(
+            payment_record_id
+        )
+
+        if not recebimento:
+            return False
+
+        if recebimento["operation_id"] != operation_id:
+            return False
+
+        exibir_cotacoes_recebimento(
+            chat_id=painel["admin_chat_id"],
+            payment_record_id=payment_record_id,
+            message_id=painel["telegram_message_id"]
+        )
+
+        return True
+
+    except Exception as erro:
+
+        print(
+            f"ERRO AO ATUALIZAR PAINEL DO RECEBIMENTO "
+            f"DA OPERAÇÃO {operation_id}: {erro}"
+        )
+
+        return False
+
+
 def processar_selecao_operacao(
     chat_id,
     operation_id,
