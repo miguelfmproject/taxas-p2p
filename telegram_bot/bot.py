@@ -395,6 +395,24 @@ def encaminhar_arquivo_admin(chat_id_admin, mensagem, admin_id):
         file_name = mensagem["document"].get("file_name")
         mime_type = mensagem["document"].get("mime_type")
 
+    elif mensagem.get("voice"):
+
+        arquivo = mensagem["voice"]
+        message_type = "voice"
+        metodo = "sendVoice"
+        campo_arquivo = "voice"
+        file_name = None
+        mime_type = mensagem["voice"].get("mime_type")
+
+    elif mensagem.get("audio"):
+
+        arquivo = mensagem["audio"]
+        message_type = "audio"
+        metodo = "sendAudio"
+        campo_arquivo = "audio"
+        file_name = mensagem["audio"].get("file_name")
+        mime_type = mensagem["audio"].get("mime_type")
+
     else:
 
         return False
