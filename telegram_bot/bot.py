@@ -1966,7 +1966,42 @@ def processar_comprovante(mensagem):
     atualizar_painel_operacao_selecionada(
         operation_id
     )
-    
+
+    teclado = {
+        "inline_keyboard": [
+            [
+                {
+                    "text": "📎 Selecionar como comprovante",
+                    "callback_data": (
+                        f"admin:comprovante:{mensagem_id}"
+                    )
+                }
+            ]
+        ]
+    }
+
+    try:
+
+        enviar_arquivo_pendente(
+            int(ADMIN_TELEGRAM_USER_ID),
+            {
+                "id": mensagem_id,
+                "message_type": message_type,
+                "file_id": file_id,
+                "first_name": usuario.get("first_name"),
+                "last_name": usuario.get("last_name"),
+                "operation_id": operation_id
+            },
+            teclado=teclado
+        )
+
+    except Exception as erro:
+
+        print(
+            f"ERRO AO ENVIAR COMPROVANTE "
+            f"DA OPERAÇÃO {operation_id}: {erro}"
+        )
+
     # --------------------------------------------------------
     # CONFIRMAR RECEBIMENTO AO CLIENTE
     # --------------------------------------------------------
