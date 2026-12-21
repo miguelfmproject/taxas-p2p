@@ -831,7 +831,11 @@ def processar_calculo(chat_id, texto):
                         atualizar_painel_operacao_selecionada(
                             operation_id
                         )
-                    
+                        
+                        atualizar_painel_recebimento_selecionado(
+                            operation_id
+                        )
+                        
             else:
 
                 print(
