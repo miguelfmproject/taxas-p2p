@@ -1471,22 +1471,35 @@ def criar_operacao_com_cotacoes_recentes(conversation_id):
 
                 operation_id = cursor.fetchone()[0]
 
-            # Vincula todas as cotações sem duplicar.
-            cursor.executemany(
-                """
-                INSERT INTO operation_quotes (
-                    operation_id,
-                    quote_id
+            # Vincula somente cotações que ainda não
+            # pertencem a nenhuma operação.
+            for quote_id in quote_ids:
+
+                cursor.execute(
+                    """
+                    INSERT INTO operation_quotes (
+                        operation_id,
+                        quote_id
+                    )
+                    VALUES (%s, %s)
+                    ON CONFLICT (quote_id)
+                    DO NOTHING
+                    RETURNING id;
+                    """,
+                    (
+                        operation_id,
+                        quote_id
+                    )
                 )
-                VALUES (%s, %s)
-                ON CONFLICT (operation_id, quote_id)
-                DO NOTHING;
-                """,
-                [
-                    (operation_id, quote_id)
-                    for quote_id in quote_ids
-                ]
-            )
+
+                vinculo = cursor.fetchone()
+
+                if not vinculo:
+                    raise ValueError(
+                        f"A cotação #{quote_id} já possui "
+                        "vínculo com outra operação. "
+                        "Não pode ser reutilizada."
+                    )
 
     return operation_id, quote_ids
 
