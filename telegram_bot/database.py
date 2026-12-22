@@ -1341,6 +1341,8 @@ def criar_operacao_com_cotacao(
                         quote_id
                     )
                     VALUES (%s, %s)
+                    ON CONFLICT (quote_id)
+                    DO NOTHING
                     RETURNING id;
                     """,
                     (
@@ -1349,7 +1351,15 @@ def criar_operacao_com_cotacao(
                     )
                 )
 
-                vinculo_id = cursor.fetchone()[0]
+                vinculo = cursor.fetchone()
+
+                if not vinculo:
+                    raise ValueError(
+                        f"A cotação #{quote_id} já pertence "
+                        "a outra operação. Não pode ser reutilizada."
+                    )
+
+                vinculo_id = vinculo[0]
 
                 return operation_id, vinculo_id
 
