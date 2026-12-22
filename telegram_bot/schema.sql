@@ -150,6 +150,14 @@ CREATE TABLE IF NOT EXISTS operation_quotes (
     quote_id BIGINT NOT NULL REFERENCES quotes(id),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 
+-- Uma cotação só pode pertencer a uma operação.
+-- Impede vínculos duplicados mesmo quando
+-- uma função Python não fizer a validação.
+
+CREATE UNIQUE INDEX IF NOT EXISTS
+    idx_operation_quotes_quote_id_unique
+ON operation_quotes (quote_id);
+
     CONSTRAINT operation_quotes_unique
         UNIQUE (operation_id, quote_id)
 );
