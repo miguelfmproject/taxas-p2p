@@ -1979,6 +1979,18 @@ def processar_mensagem_manual(mensagem):
         message_type = "document"
         content = mensagem.get("caption")
 
+    elif mensagem.get("voice"):
+
+        arquivo = mensagem["voice"]
+        message_type = "voice"
+        content = mensagem.get("caption")
+
+    elif mensagem.get("audio"):
+
+        arquivo = mensagem["audio"]
+        message_type = "audio"
+        content = mensagem.get("caption")
+        
     elif mensagem.get("text") is not None:
 
         message_type = "text"
