@@ -1109,36 +1109,81 @@ def vincular_cotacao_operacao(operation_id, quote_id):
     """
     Vincula uma cotação a uma operação.
 
-    Verifica se ambas pertencem à mesma conversa.
-    Impede duplicidade.
-    """
-
-    sql = """
-        INSERT INTO operation_quotes (
-            operation_id,
-            quote_id
-        )
-        SELECT
-            o.id,
-            q.id
-        FROM operations o
-        INNER JOIN quotes q
-            ON q.conversation_id = o.conversation_id
-        WHERE
-            o.id = %s
-            AND q.id = %s
-
-        ON CONFLICT (operation_id, quote_id)
-        DO UPDATE SET
-            operation_id = EXCLUDED.operation_id
-
-        RETURNING id;
+    Uma cotação só pode pertencer a uma operação.
+    O vínculo permanece válido mesmo após o encerramento
+    ou cancelamento da operação.
     """
 
     with obter_conexao() as conexao:
         with conexao.cursor() as cursor:
+
+            # Confere se a operação e a cotação existem
+            # e pertencem à mesma conversa.
             cursor.execute(
-                sql,
+                """
+                SELECT
+                    o.conversation_id,
+                    q.conversation_id
+                FROM operations o
+                CROSS JOIN quotes q
+                WHERE
+                    o.id = %s
+                    AND q.id = %s
+                    AND q.quote_kind = 'customer'
+                FOR UPDATE OF q;
+                """,
+                (
+                    operation_id,
+                    quote_id
+                )
+            )
+
+            dados = cursor.fetchone()
+
+            if not dados or dados[0] != dados[1]:
+                raise ValueError(
+                    "Operação ou cotação inexistente, "
+                    "ou pertencente a conversas diferentes."
+                )
+
+            # Verifica se a cotação já pertence
+            # a alguma operação, independentemente do status.
+            cursor.execute(
+                """
+                SELECT operation_id, id
+                FROM operation_quotes
+                WHERE quote_id = %s
+                LIMIT 1;
+                """,
+                (quote_id,)
+            )
+
+            vinculo_existente = cursor.fetchone()
+
+            if vinculo_existente:
+
+                operacao_existente = vinculo_existente[0]
+                vinculo_id = vinculo_existente[1]
+
+                if operacao_existente == operation_id:
+                    return vinculo_id
+
+                raise ValueError(
+                    f"A cotação #{quote_id} já pertence "
+                    f"à operação #{operacao_existente} "
+                    "e não pode ser reutilizada."
+                )
+
+            # Não existe vínculo anterior: cria o vínculo.
+            cursor.execute(
+                """
+                INSERT INTO operation_quotes (
+                    operation_id,
+                    quote_id
+                )
+                VALUES (%s, %s)
+                RETURNING id;
+                """,
                 (
                     operation_id,
                     quote_id
@@ -1146,12 +1191,6 @@ def vincular_cotacao_operacao(operation_id, quote_id):
             )
 
             resultado = cursor.fetchone()
-
-    if not resultado:
-        raise ValueError(
-            "Operação ou cotação inexistente, "
-            "ou pertencente a conversas diferentes."
-        )
 
     return resultado[0]
 
