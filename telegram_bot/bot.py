@@ -2110,19 +2110,23 @@ def processar_mensagem_manual(mensagem):
 
         if message_type in ("photo", "document", "voice", "audio"):
 
-            teclado = {
-                "inline_keyboard": [
-                    [
-                        {
-                            "text": "📎 Selecionar como comprovante",
-                            "callback_data": (
-                                f"admin:comprovante:{mensagem_id}"
-                            )
-                        }
-                    ]
-                ]
-            }
+            teclado = None
 
+            if message_type in ("photo", "document"):
+
+                teclado = {
+                    "inline_keyboard": [
+                        [
+                            {
+                                "text": "📎 Selecionar como comprovante",
+                                "callback_data": (
+                                    f"admin:comprovante:{mensagem_id}"
+                                )
+                            }
+                        ]
+                    ]
+                }
+                
             try:
 
                 enviar_arquivo_pendente(
