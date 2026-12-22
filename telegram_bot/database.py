@@ -1247,7 +1247,8 @@ def criar_operacao_com_cotacao(
                 WHERE
                     id = %s
                     AND conversation_id = %s
-                    AND quote_kind = 'customer';
+                    AND quote_kind = 'customer'
+                FOR UPDATE;
                 """,
                 (
                     quote_id,
