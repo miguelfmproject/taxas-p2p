@@ -518,6 +518,14 @@ def enviar_arquivo_pendente(chat_id, mensagem, teclado=None):
         metodo = "sendDocument"
         campo_arquivo = "document"
 
+    elif message_type == "voice":
+        metodo = "sendVoice"
+        campo_arquivo = "voice"
+
+    elif message_type == "audio":
+        metodo = "sendAudio"
+        campo_arquivo = "audio"
+
     else:
         return False
 
