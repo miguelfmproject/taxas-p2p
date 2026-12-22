@@ -1174,7 +1174,7 @@ def vincular_cotacao_operacao(operation_id, quote_id):
                     "e não pode ser reutilizada."
                 )
 
-            # Não existe vínculo anterior: cria o vínculo.
+            # Não existe vínculo anterior: tenta criar o vínculo.
             cursor.execute(
                 """
                 INSERT INTO operation_quotes (
@@ -1182,6 +1182,8 @@ def vincular_cotacao_operacao(operation_id, quote_id):
                     quote_id
                 )
                 VALUES (%s, %s)
+                ON CONFLICT (quote_id)
+                DO NOTHING
                 RETURNING id;
                 """,
                 (
@@ -1191,6 +1193,12 @@ def vincular_cotacao_operacao(operation_id, quote_id):
             )
 
             resultado = cursor.fetchone()
+
+            if not resultado:
+                raise ValueError(
+                    f"A cotação #{quote_id} já foi "
+                    "vinculada a outra operação."
+                )
 
     return resultado[0]
 
