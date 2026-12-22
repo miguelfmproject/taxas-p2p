@@ -2056,9 +2056,13 @@ def processar_mensagem_manual(mensagem):
         file_unique_id = arquivo.get("file_unique_id")
         file_size = arquivo.get("file_size")
 
-        if message_type == "document":
+        if message_type in ("document", "audio"):
 
             file_name = arquivo.get("file_name")
+            mime_type = arquivo.get("mime_type")
+
+        elif message_type == "voice":
+
             mime_type = arquivo.get("mime_type")
 
         if not file_id:
