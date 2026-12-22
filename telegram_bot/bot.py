@@ -2108,7 +2108,7 @@ def processar_mensagem_manual(mensagem):
             operation_id
         )
 
-        if message_type in ("photo", "document"):
+        if message_type in ("photo", "document", "voice", "audio"):
 
             teclado = {
                 "inline_keyboard": [
