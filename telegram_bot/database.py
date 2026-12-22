@@ -1255,33 +1255,54 @@ def criar_operacao_com_cotacao(
                     "normal ou pertence a outra conversa."
                 )
 
-            # Verifica se essa mesma cotação já está
-            # vinculada a uma operação ainda aberta.
+            # Verifica se a cotação já pertence
+            # a alguma operação, independentemente do status.
             cursor.execute(
                 """
                 SELECT
-                    o.id,
-                    oq.id
-                FROM operations o
-                INNER JOIN operation_quotes oq
-                    ON oq.operation_id = o.id
-                WHERE
-                    o.conversation_id = %s
-                    AND oq.quote_id = %s
-                    AND o.status NOT IN ('completed', 'cancelled')
-                ORDER BY o.id DESC
-                LIMIT 1;
+                    oq.operation_id,
+                    oq.id,
+                    o.status
+                FROM operation_quotes oq
+                INNER JOIN operations o
+                    ON o.id = oq.operation_id
+                WHERE oq.quote_id = %s
+                ORDER BY oq.operation_id DESC;
                 """,
-                (
-                    conversation_id,
-                    quote_id
-                )
+                (quote_id,)
             )
 
-            existente = cursor.fetchone()
+            vinculos_existentes = cursor.fetchall()
 
-            if existente:
-                return existente[0], existente[1]
+            if vinculos_existentes:
+
+                operacoes_vinculadas = {
+                    vinculo[0]
+                    for vinculo in vinculos_existentes
+                }
+
+                if len(operacoes_vinculadas) > 1:
+                    raise ValueError(
+                        f"A cotação #{quote_id} possui vínculos "
+                        "com mais de uma operação. "
+                        "Não é possível reutilizá-la."
+                    )
+
+                operation_id_existente = vinculos_existentes[0][0]
+                vinculo_id = vinculos_existentes[0][1]
+                status_existente = vinculos_existentes[0][2]
+
+                if status_existente not in (
+                    "completed",
+                    "cancelled"
+                ):
+                    return operation_id_existente, vinculo_id
+
+                raise ValueError(
+                    f"A cotação #{quote_id} já pertence "
+                    f"à operação #{operation_id_existente}, "
+                    "que foi encerrada. Não pode ser reutilizada."
+                )
 
             # Verifica se existe qualquer operação aberta.
             cursor.execute(
