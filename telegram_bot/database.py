@@ -3844,3 +3844,200 @@ def limpar_painel_recebimento_admin(admin_chat_id):
                 sql,
                 (admin_chat_id,)
             )
+
+
+def salvar_sessao_recotacao_admin(
+    admin_chat_id,
+    payment_record_id,
+    telegram_message_id,
+    stage,
+    reference_quote_id=None,
+    input_raw=None,
+    normalized_input=None
+):
+    """
+    Cria ou atualiza a sessão de recálculo administrativo.
+
+    Mantém somente uma sessão ativa por chat administrativo.
+    """
+
+    identificadores = (
+        admin_chat_id,
+        payment_record_id,
+        telegram_message_id
+    )
+
+    for identificador in identificadores:
+        if (
+            isinstance(identificador, bool)
+            or not isinstance(identificador, int)
+            or identificador <= 0
+        ):
+            raise ValueError(
+                "Identificador da sessão inválido."
+            )
+
+    etapas_validas = (
+        "selecting_reference",
+        "awaiting_value",
+        "confirming"
+    )
+
+    if stage not in etapas_validas:
+        raise ValueError("Etapa da sessão inválida.")
+
+    if reference_quote_id is not None:
+        if (
+            isinstance(reference_quote_id, bool)
+            or not isinstance(reference_quote_id, int)
+            or reference_quote_id <= 0
+        ):
+            raise ValueError("Cotação de referência inválida.")
+
+    if stage in ("awaiting_value", "confirming"):
+        if reference_quote_id is None:
+            raise ValueError(
+                "É necessário selecionar uma cotação de referência."
+            )
+
+    if stage == "confirming":
+        if normalized_input is None:
+            raise ValueError(
+                "É necessário informar o valor normalizado."
+            )
+
+    if normalized_input is not None:
+        try:
+            normalized_input = Decimal(str(normalized_input))
+        except Exception:
+            raise ValueError("Valor normalizado inválido.")
+
+        if (
+            not normalized_input.is_finite()
+            or normalized_input <= 0
+            or normalized_input.as_tuple().exponent < -2
+        ):
+            raise ValueError(
+                "O valor normalizado deve ser positivo "
+                "e possuir no máximo duas casas decimais."
+            )
+
+    sql = """
+        INSERT INTO admin_recalculation_sessions (
+            admin_chat_id,
+            payment_record_id,
+            telegram_message_id,
+            stage,
+            reference_quote_id,
+            input_raw,
+            normalized_input
+        )
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
+
+        ON CONFLICT (admin_chat_id)
+        DO UPDATE SET
+            payment_record_id = EXCLUDED.payment_record_id,
+            telegram_message_id = EXCLUDED.telegram_message_id,
+            stage = EXCLUDED.stage,
+            reference_quote_id = EXCLUDED.reference_quote_id,
+            input_raw = EXCLUDED.input_raw,
+            normalized_input = EXCLUDED.normalized_input,
+            updated_at = NOW()
+
+        RETURNING admin_chat_id;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(
+                sql,
+                (
+                    admin_chat_id,
+                    payment_record_id,
+                    telegram_message_id,
+                    stage,
+                    reference_quote_id,
+                    input_raw,
+                    normalized_input
+                )
+            )
+
+            resultado = cursor.fetchone()
+
+    return resultado[0]
+
+
+def obter_sessao_recotacao_admin(admin_chat_id):
+    """
+    Recupera a sessão de recálculo administrativo.
+    Retorna None se não existir.
+    """
+
+    sql = """
+        SELECT
+            admin_chat_id,
+            payment_record_id,
+            telegram_message_id,
+            stage,
+            reference_quote_id,
+            input_raw,
+            normalized_input,
+            created_at,
+            updated_at
+
+        FROM admin_recalculation_sessions
+
+        WHERE admin_chat_id = %s;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(
+                sql,
+                (admin_chat_id,)
+            )
+
+            resultado = cursor.fetchone()
+
+    if not resultado:
+        return None
+
+    return {
+        "admin_chat_id": resultado[0],
+        "payment_record_id": resultado[1],
+        "telegram_message_id": resultado[2],
+        "stage": resultado[3],
+        "reference_quote_id": resultado[4],
+        "input_raw": resultado[5],
+        "normalized_input": resultado[6],
+        "created_at": resultado[7],
+        "updated_at": resultado[8]
+    }
+
+
+def limpar_sessao_recotacao_admin(admin_chat_id):
+    """
+    Encerra a sessão de recálculo administrativo.
+    Não apaga cotações nem comprovantes.
+    """
+
+    if (
+        isinstance(admin_chat_id, bool)
+        or not isinstance(admin_chat_id, int)
+        or admin_chat_id <= 0
+    ):
+        raise ValueError(
+            "Identificador do administrador inválido."
+        )
+
+    sql = """
+        DELETE FROM admin_recalculation_sessions
+        WHERE admin_chat_id = %s;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(
+                sql,
+                (admin_chat_id,)
+            )
