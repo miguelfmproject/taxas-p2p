@@ -2411,6 +2411,301 @@ def associar_cotacoes_recebimento(
             }
 
 
+def registrar_recotacao_recebimento(
+    payment_record_id,
+    reference_quote_id,
+    input_amount,
+    result_data
+):
+    """
+    Registra definitivamente um recálculo administrativo.
+
+    Valida o comprovante e a cotação de referência,
+    reutiliza o snapshot original das taxas, cria a
+    cotação administrativa e a vincula à operação
+    e exclusivamente ao comprovante selecionado.
+
+    Toda a operação ocorre em uma única transação.
+    """
+
+    identificadores = (
+        payment_record_id,
+        reference_quote_id
+    )
+
+    for identificador in identificadores:
+        if (
+            isinstance(identificador, bool)
+            or not isinstance(identificador, int)
+            or identificador <= 0
+        ):
+            raise ValueError("Identificador inválido.")
+
+    if not isinstance(result_data, dict):
+        raise ValueError("Resultado do cálculo inválido.")
+
+    try:
+        valor = Decimal(str(input_amount))
+    except Exception:
+        raise ValueError("Valor informado inválido.")
+
+    if not valor.is_finite() or valor <= 0:
+        raise ValueError("O valor deve ser maior que zero.")
+
+    if valor.as_tuple().exponent < -2:
+        raise ValueError(
+            "O valor deve estar normalizado para duas casas decimais."
+        )
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+
+            # 1. Bloqueia o comprovante para impedir
+            # confirmações simultâneas ou duplicadas.
+
+            cursor.execute(
+                """
+                SELECT
+                    p.operation_id,
+                    p.status,
+                    p.recalculated_quote_id,
+                    o.conversation_id,
+                    o.status
+
+                FROM payment_records p
+
+                INNER JOIN operations o
+                    ON o.id = p.operation_id
+
+                WHERE p.id = %s
+
+                FOR UPDATE OF p;
+                """,
+                (payment_record_id,)
+            )
+
+            recebimento = cursor.fetchone()
+
+            if not recebimento:
+                raise ValueError("Comprovante não encontrado.")
+
+            operation_id = recebimento[0]
+            payment_status = recebimento[1]
+            existing_recalculation_id = recebimento[2]
+            conversation_id = recebimento[3]
+            operation_status = recebimento[4]
+
+            if payment_status not in (
+                "reported",
+                "under_review"
+            ):
+                raise ValueError(
+                    "O comprovante não está disponível para recálculo."
+                )
+
+            if operation_status in (
+                "completed",
+                "cancelled"
+            ):
+                raise ValueError(
+                    "A operação já foi concluída ou cancelada."
+                )
+
+            if existing_recalculation_id is not None:
+                raise ValueError(
+                    "Este comprovante já possui um recálculo registrado."
+                )
+
+            # 2. Confere se a referência é uma cotação
+            # original do cliente vinculada à mesma operação.
+
+            cursor.execute(
+                """
+                SELECT
+                    q.calculator_type,
+                    q.rate_snapshot
+
+                FROM quotes q
+
+                INNER JOIN operation_quotes oq
+                    ON oq.quote_id = q.id
+
+                WHERE
+                    q.id = %s
+                    AND oq.operation_id = %s
+                    AND q.conversation_id = %s
+                    AND q.quote_kind = 'customer'
+
+                FOR SHARE OF q;
+                """,
+                (
+                    reference_quote_id,
+                    operation_id,
+                    conversation_id
+                )
+            )
+
+            referencia = cursor.fetchone()
+
+            if not referencia:
+                raise ValueError(
+                    "A cotação de referência não pertence "
+                    "à operação deste comprovante."
+                )
+
+            calculator_original = referencia[0]
+            rate_snapshot = referencia[1]
+
+            # 3. Determina a calculadora administrativa
+            # conforme a direção da cotação de referência.
+
+            calculadoras_brasil_venezuela = (
+                "brasil_venezuela_reais_enviar",
+                "brasil_venezuela_dolares_receber",
+                "brasil_venezuela_bolivares_receber"
+            )
+
+            calculadoras_venezuela_brasil = (
+                "venezuela_brasil_dolares_converter",
+                "venezuela_brasil_bolivares_enviar",
+                "venezuela_brasil_reais_receber"
+            )
+
+            if calculator_original in calculadoras_brasil_venezuela:
+                calculator_type = "brasil_venezuela_reais_enviar"
+                taxas_necessarias = (
+                    "taxa_brl_ves",
+                    "taxa_bcv"
+                )
+
+            elif calculator_original in calculadoras_venezuela_brasil:
+                calculator_type = "venezuela_brasil_bolivares_enviar"
+                taxas_necessarias = (
+                    "taxa_bcv",
+                    "taxa_ves_brl"
+                )
+
+            else:
+                raise ValueError(
+                    "Não foi possível identificar a direção "
+                    "da cotação de referência."
+                )
+
+            # 4. Valida o snapshot original.
+            # Não consulta taxas atuais.
+
+            if not isinstance(rate_snapshot, dict):
+                raise ValueError(
+                    "A cotação de referência não possui "
+                    "um snapshot de taxas válido."
+                )
+
+            for nome_taxa in taxas_necessarias:
+                try:
+                    taxa = Decimal(str(rate_snapshot[nome_taxa]))
+                except Exception:
+                    raise ValueError(
+                        f"A taxa {nome_taxa} não está disponível "
+                        "no snapshot da cotação."
+                    )
+
+                if not taxa.is_finite() or taxa <= 0:
+                    raise ValueError(
+                        f"A taxa {nome_taxa} possui valor inválido."
+                    )
+
+            # 5. Cria a cotação administrativa usando
+            # o snapshot original da referência.
+
+            cursor.execute(
+                """
+                INSERT INTO quotes (
+                    conversation_id,
+                    calculator_type,
+                    input_amount,
+                    result_data,
+                    rate_snapshot,
+                    quote_kind,
+                    reference_quote_id
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+
+                RETURNING id;
+                """,
+                (
+                    conversation_id,
+                    calculator_type,
+                    valor,
+                    converter_jsonb(result_data),
+                    converter_jsonb(rate_snapshot),
+                    "admin_recalculation",
+                    reference_quote_id
+                )
+            )
+
+            recalculated_quote_id = cursor.fetchone()[0]
+
+            # 6. Vincula o recálculo à operação.
+            # O vínculo específico com o comprovante
+            # será feito pelo campo recalculated_quote_id.
+
+            cursor.execute(
+                """
+                INSERT INTO operation_quotes (
+                    operation_id,
+                    quote_id
+                )
+                VALUES (%s, %s);
+                """,
+                (
+                    operation_id,
+                    recalculated_quote_id
+                )
+            )
+
+            # 7. Vincula exclusivamente ao comprovante
+            # selecionado e protege contra duplicidade.
+
+            cursor.execute(
+                """
+                UPDATE payment_records
+                SET
+                    recalculated_quote_id = %s,
+                    updated_at = NOW()
+
+                WHERE
+                    id = %s
+                    AND recalculated_quote_id IS NULL
+
+                RETURNING id;
+                """,
+                (
+                    recalculated_quote_id,
+                    payment_record_id
+                )
+            )
+
+            resultado = cursor.fetchone()
+
+            if not resultado:
+                raise ValueError(
+                    "Não foi possível vincular o recálculo "
+                    "ao comprovante."
+                )
+
+    return {
+        "quote_id": recalculated_quote_id,
+        "payment_record_id": payment_record_id,
+        "operation_id": operation_id,
+        "conversation_id": conversation_id,
+        "reference_quote_id": reference_quote_id,
+        "calculator_type": calculator_type,
+        "input_amount": valor,
+        "result_data": result_data,
+        "rate_snapshot": rate_snapshot
+    }
+
+
 def vincular_recotacao_recebimento(
     payment_record_id,
     recalculated_quote_id
