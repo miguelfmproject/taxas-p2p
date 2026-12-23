@@ -702,6 +702,41 @@ CREATE TABLE IF NOT EXISTS admin_payment_panels (
 
 
 -- ============================================================
+-- SESSÕES DE RECÁLCULO ADMINISTRATIVO
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS admin_recalculation_sessions (
+    admin_chat_id BIGINT PRIMARY KEY,
+
+    payment_record_id BIGINT NOT NULL
+        REFERENCES payment_records(id),
+
+    telegram_message_id BIGINT NOT NULL,
+
+    stage VARCHAR(30) NOT NULL,
+
+    reference_quote_id BIGINT
+        REFERENCES quotes(id),
+
+    input_raw TEXT,
+
+    normalized_input NUMERIC(20,2),
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT admin_recalculation_stage_check
+        CHECK (
+            stage IN (
+                'selecting_reference',
+                'awaiting_value',
+                'confirming'
+            )
+        )
+);
+
+-- ============================================================
 -- FIM DO SCHEMA REMITFLOW
 -- ============================================================
     
