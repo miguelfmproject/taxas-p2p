@@ -4199,8 +4199,17 @@ def reenviar_entrega_recotacao_admin(
             "com falha confirmada."
         )
 
+    recebimento = obter_recebimento(
+        payment_record_id
+    )
+
+    if not recebimento:
+        raise RuntimeError(
+            "Recebimento vinculado à entrega não encontrado."
+        )
+
     operacao = obter_operacao(
-        obter_recebimento(payment_record_id)["operation_id"]
+        recebimento["operation_id"]
     )
 
     if not operacao:
