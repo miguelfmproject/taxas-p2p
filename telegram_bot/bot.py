@@ -3983,6 +3983,195 @@ def processar_trocar_referencia_recotacao_admin(
     )
 
 
+def processar_confirmacao_recotacao_admin(
+    chat_id,
+    payment_record_id,
+    message_id
+):
+    sessao = obter_sessao_recotacao_admin(chat_id)
+
+    if not sessao:
+        raise ValueError("Sessão de recálculo não encontrada.")
+
+    if sessao["payment_record_id"] != payment_record_id:
+        raise ValueError("O comprovante não corresponde à sessão ativa.")
+
+    if sessao["telegram_message_id"] != message_id:
+        raise ValueError("A mensagem não corresponde à sessão ativa.")
+
+    if sessao["stage"] != "confirming":
+        raise ValueError("A sessão não está aguardando confirmação.")
+
+    if (
+        not sessao.get("reference_quote_id")
+        or not sessao.get("normalized_input")
+    ):
+        raise ValueError("Dados do recálculo incompletos.")
+
+    cotacoes = listar_cotacoes_recebimento(
+        payment_record_id
+    )
+
+    cotacao = next(
+        (
+            item
+            for item in cotacoes
+            if item["id"] == sessao["reference_quote_id"]
+        ),
+        None
+    )
+
+    if not cotacao:
+        raise ValueError("Cotação de referência não encontrada.")
+
+    snapshot = cotacao.get("rate_snapshot")
+
+    if not isinstance(snapshot, dict):
+        raise ValueError("Snapshot de taxas inválido.")
+
+    calculator_type = cotacao["calculator_type"]
+
+    calculadoras_brasil_venezuela = (
+        "brasil_venezuela_reais_enviar",
+        "brasil_venezuela_dolares_receber",
+        "brasil_venezuela_bolivares_receber"
+    )
+
+    calculadoras_venezuela_brasil = (
+        "venezuela_brasil_dolares_converter",
+        "venezuela_brasil_bolivares_enviar",
+        "venezuela_brasil_reais_receber"
+    )
+
+    valor = Decimal(str(sessao["normalized_input"]))
+
+    if calculator_type in calculadoras_brasil_venezuela:
+
+        resultado = calcular_brasil_venezuela_dolar_final(
+            reais=valor,
+            taxa_brl_ves=Decimal(str(snapshot["taxa_brl_ves"])),
+            taxa_bcv=Decimal(str(snapshot["taxa_bcv"]))
+        )
+
+        mensagem_cliente = (
+            gerar_mensagem_brasil_venezuela_dolar_final(resultado)
+        )
+
+    elif calculator_type in calculadoras_venezuela_brasil:
+
+        resultado = calcular_venezuela_brasil_monto_en_bolivares(
+            bolivares=valor,
+            taxa_bcv=Decimal(str(snapshot["taxa_bcv"])),
+            taxa_ves_brl=Decimal(str(snapshot["taxa_ves_brl"]))
+        )
+
+        mensagem_cliente = (
+            gerar_mensagem_venezuela_brasil_monto_en_bolivares(
+                resultado
+            )
+        )
+
+    else:
+        raise ValueError("Direção da cotação inválida.")
+
+    dados_recotacao = registrar_recotacao_recebimento(
+        payment_record_id=payment_record_id,
+        reference_quote_id=sessao["reference_quote_id"],
+        input_amount=valor,
+        result_data=resultado
+    )
+
+    limpar_sessao_recotacao_admin(chat_id)
+
+    operacao = obter_operacao(
+        dados_recotacao["operation_id"]
+    )
+
+    if not operacao:
+        raise RuntimeError(
+            "Recálculo gravado, mas operação não encontrada."
+        )
+
+    conversa = obter_dados_conversa(
+        operacao["conversation_id"]
+    )
+
+    if not conversa:
+        raise RuntimeError(
+            "Recálculo gravado, mas conversa não encontrada."
+        )
+
+    resposta_cliente = requests.post(
+        f"{BASE_URL}/sendMessage",
+        data={
+            "chat_id": conversa["chat_id"],
+            "text": mensagem_cliente,
+            "parse_mode": "Markdown"
+        },
+        timeout=40
+    )
+
+    resposta_cliente.raise_for_status()
+
+    resultado_telegram = resposta_cliente.json()
+
+    if not resultado_telegram.get("ok"):
+        raise RuntimeError(
+            "Recálculo gravado, mas o Telegram não confirmou "
+            "o envio da mensagem ao cliente."
+        )
+
+    telegram_message_id = (
+        resultado_telegram.get("result", {}).get("message_id")
+    )
+
+    salvar_mensagem(
+        conversation_id=operacao["conversation_id"],
+        telegram_message_id=telegram_message_id,
+        direction="outgoing",
+        message_type="text",
+        content=mensagem_cliente,
+        sender_type="admin",
+        sender_telegram_user_id=int(ADMIN_TELEGRAM_USER_ID),
+        operation_id=dados_recotacao["operation_id"],
+        payment_record_id=payment_record_id
+    )
+
+    resumo_admin = (
+        "✅ RECÁLCULO REGISTRADO\n\n"
+        f"Operação: #{dados_recotacao['operation_id']}\n"
+        f"Comprovante: #{payment_record_id}\n"
+        f"Cotação de referência: #{sessao['reference_quote_id']}\n"
+        f"Nova cotação: #{dados_recotacao['quote_id']}\n\n"
+        f"Valor manual: {formatar_valor(valor)}\n\n"
+        "RESULTADO:\n"
+    )
+
+    if calculator_type in calculadoras_brasil_venezuela:
+
+        resumo_admin += (
+            f"Reais: {formatar_valor(resultado['reais'])}\n"
+            f"Bolívares: {formatar_valor(resultado['bolivares'])}\n"
+            f"Dólares BCV: {formatar_valor(resultado['dolar_bcv'])}\n\n"
+            f"Valor a pagar: {formatar_valor(resultado['bolivares'])} VES"
+        )
+
+    else:
+
+        resumo_admin += (
+            f"Bolívares: {formatar_valor(resultado['bolivares'])}\n"
+            f"Dólares BCV: {formatar_valor(resultado['dolar_bcv'])}\n"
+            f"Reais: {formatar_valor(resultado['reais'])}\n\n"
+            f"Valor a pagar: {formatar_valor(resultado['reais'])} BRL"
+        )
+
+    enviar_mensagem(
+        chat_id,
+        resumo_admin,
+        parse_mode=None
+    )
+
+
 def processar_cancelamento_recotacao_admin(
     chat_id,
     payment_record_id,
