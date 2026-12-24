@@ -4293,6 +4293,13 @@ def processar_confirmacao_recotacao_admin(
     
     resumo_admin = (
         "✅ RECÁLCULO REGISTRADO\n\n"
+        f"Entrega ao cliente: {status_entrega}\n"
+        + (
+            f"⚠️ Detalhe da entrega: {erro_entrega}\n"
+            if erro_entrega
+            else ""
+        )
+        + "\n"
         f"Operação: #{dados_recotacao['operation_id']}\n"
         f"Comprovante: #{payment_record_id}\n"
         f"Cotação de referência: #{sessao['reference_quote_id']}\n"
