@@ -736,6 +736,54 @@ CREATE TABLE IF NOT EXISTS admin_recalculation_sessions (
         )
 );
 
+
+-- ============================================================
+-- CONTROLE DE ENTREGA DOS RECÁLCULOS ADMINISTRATIVOS
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS admin_recalculation_deliveries (
+    id BIGSERIAL PRIMARY KEY,
+
+    payment_record_id BIGINT NOT NULL UNIQUE
+        REFERENCES payment_records(id),
+
+    quote_id BIGINT NOT NULL
+        REFERENCES quotes(id),
+
+    conversation_id BIGINT NOT NULL
+        REFERENCES conversations(id),
+
+    customer_message TEXT NOT NULL,
+
+    status VARCHAR(20) NOT NULL DEFAULT 'pending',
+
+    attempts INTEGER NOT NULL DEFAULT 0,
+
+    telegram_message_id BIGINT,
+
+    last_error TEXT,
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    sent_at TIMESTAMPTZ,
+
+    CONSTRAINT admin_recalculation_delivery_status_check
+        CHECK (
+            status IN (
+                'pending',
+                'sending',
+                'sent',
+                'failed'
+            )
+        )
+);
+
+CREATE INDEX IF NOT EXISTS
+    idx_admin_recalculation_deliveries_status
+ON admin_recalculation_deliveries(status);
+
 -- ============================================================
 -- FIM DO SCHEMA REMITFLOW
 -- ============================================================
