@@ -56,6 +56,7 @@ from telegram_bot.database import (
     marcar_entrega_recotacao_enviando,
     marcar_entrega_recotacao_enviada,
     marcar_entrega_recotacao_falha,
+    reativar_entrega_recotacao_admin,
     salvar_painel_operacao_admin,
     obter_painel_operacao_admin,
     limpar_painel_operacao_admin,
