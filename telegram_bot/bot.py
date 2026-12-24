@@ -4160,17 +4160,27 @@ def enviar_entrega_recotacao_admin(
             "o status da entrega no banco."
         )
 
-    salvar_mensagem(
-        conversation_id=conversation_id,
-        telegram_message_id=telegram_message_id,
-        direction="outgoing",
-        message_type="text",
-        content=entrega["customer_message"],
-        sender_type="admin",
-        sender_telegram_user_id=int(ADMIN_TELEGRAM_USER_ID),
-        operation_id=operation_id,
-        payment_record_id=payment_record_id
-    )
+    try:
+
+        salvar_mensagem(
+            conversation_id=conversation_id,
+            telegram_message_id=telegram_message_id,
+            direction="outgoing",
+            message_type="text",
+            content=entrega["customer_message"],
+            sender_type="admin",
+            sender_telegram_user_id=int(ADMIN_TELEGRAM_USER_ID),
+            operation_id=operation_id,
+            payment_record_id=payment_record_id
+        )
+
+    except Exception as erro:
+
+        print(
+            "ATENÇÃO: Telegram confirmou a entrega ao cliente, "
+            "mas houve falha ao registrar a mensagem no histórico: "
+            f"{erro}"
+        )
 
     return telegram_message_id
 
