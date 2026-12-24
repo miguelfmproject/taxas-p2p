@@ -3812,6 +3812,15 @@ def processar_entrada_valor_recotacao_admin(
             "inline_keyboard": [
                 [
                     {
+                        "text": "✅ Confirmar recálculo",
+                        "callback_data": (
+                            f"admin:recotar_confirmar:"
+                            f"{sessao['payment_record_id']}"
+                        )
+                    }
+                ],
+                [
+                    {
                         "text": "✏️ Corrigir valor",
                         "callback_data": (
                             f"admin:recotar_corrigir:"
