@@ -2628,7 +2628,79 @@ def processar_callback_admin(callback_query):
                 "❌ Ocorreu um erro ao selecionar a referência.",
                 parse_mode=None
             )
+            
+    elif callback_data and callback_data.startswith("admin:recotar_corrigir:"):
 
+        try:
+
+            payment_record_id = int(callback_data.split(":")[-1])
+            message_id = mensagem.get("message_id")
+
+            if payment_record_id <= 0 or not message_id:
+                raise ValueError("Identificadores inválidos.")
+
+            processar_corrigir_valor_recotacao_admin(
+                chat_id,
+                payment_record_id,
+                message_id
+            )
+
+        except ValueError as erro:
+
+            enviar_mensagem(
+                chat_id,
+                f"⚠️ Não foi possível corrigir o valor: {erro}",
+                parse_mode=None
+            )
+
+        except Exception as erro:
+
+            print(
+                f"ERRO AO VOLTAR PARA CORREÇÃO DO RECÁLCULO: {erro}"
+            )
+
+            enviar_mensagem(
+                chat_id,
+                "❌ Ocorreu um erro ao voltar para a correção.",
+                parse_mode=None
+            )
+
+    elif callback_data and callback_data.startswith("admin:recotar_trocar_ref:"):
+
+        try:
+
+            payment_record_id = int(callback_data.split(":")[-1])
+            message_id = mensagem.get("message_id")
+
+            if payment_record_id <= 0 or not message_id:
+                raise ValueError("Identificadores inválidos.")
+
+            processar_trocar_referencia_recotacao_admin(
+                chat_id,
+                payment_record_id,
+                message_id
+            )
+
+        except ValueError as erro:
+
+            enviar_mensagem(
+                chat_id,
+                f"⚠️ Não foi possível trocar a referência: {erro}",
+                parse_mode=None
+            )
+
+        except Exception as erro:
+
+            print(
+                f"ERRO AO TROCAR REFERÊNCIA DO RECÁLCULO: {erro}"
+            )
+
+            enviar_mensagem(
+                chat_id,
+                "❌ Ocorreu um erro ao trocar a referência.",
+                parse_mode=None
+            )
+            
     elif callback_data and callback_data.startswith("admin:recotar_cancelar:"):
 
         identificador = callback_data.split(":")[-1]
