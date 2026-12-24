@@ -4350,6 +4350,33 @@ def processar_confirmacao_recotacao_admin(
     else:
         raise ValueError("Direção da cotação inválida.")
 
+    recebimento = obter_recebimento(
+        payment_record_id
+    )
+
+    if not recebimento:
+        raise RuntimeError(
+            "Comprovante não encontrado antes de registrar o recálculo."
+        )
+
+    operacao = obter_operacao(
+        recebimento["operation_id"]
+    )
+
+    if not operacao:
+        raise RuntimeError(
+            "Operação não encontrada. O recálculo não foi registrado."
+        )
+
+    conversa = obter_dados_conversa(
+        operacao["conversation_id"]
+    )
+
+    if not conversa:
+        raise RuntimeError(
+            "Conversa não encontrada. O recálculo não foi registrado."
+        )
+
     dados_recotacao = registrar_recotacao_recebimento(
         payment_record_id=payment_record_id,
         reference_quote_id=sessao["reference_quote_id"],
@@ -4359,24 +4386,6 @@ def processar_confirmacao_recotacao_admin(
     )
 
     limpar_sessao_recotacao_admin(chat_id)
-
-    operacao = obter_operacao(
-        dados_recotacao["operation_id"]
-    )
-
-    if not operacao:
-        raise RuntimeError(
-            "Recálculo gravado, mas operação não encontrada."
-        )
-
-    conversa = obter_dados_conversa(
-        operacao["conversation_id"]
-    )
-
-    if not conversa:
-        raise RuntimeError(
-            "Recálculo gravado, mas conversa não encontrada."
-        )
 
     erro_entrega = None
 
