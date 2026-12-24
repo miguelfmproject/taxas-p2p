@@ -2418,13 +2418,6 @@ def registrar_recotacao_recebimento(
     result_data,
     customer_message
 ):
-
-    if (
-        not isinstance(customer_message, str)
-        or not customer_message.strip()
-    ):
-        raise ValueError("Mensagem para o cliente inválida.")
-        
     """
     Registra definitivamente um recálculo administrativo.
 
@@ -2435,6 +2428,12 @@ def registrar_recotacao_recebimento(
 
     Toda a operação ocorre em uma única transação.
     """
+
+    if (
+        not isinstance(customer_message, str)
+        or not customer_message.strip()
+    ):
+        raise ValueError("Mensagem para o cliente inválida.")
 
     identificadores = (
         payment_record_id,
