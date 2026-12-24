@@ -4143,6 +4143,71 @@ def enviar_entrega_recotacao_admin(
     return telegram_message_id
 
 
+def reenviar_entrega_recotacao_admin(
+    chat_id,
+    payment_record_id
+):
+    """
+    Reenvia uma mensagem de recálculo somente quando
+    a entrega anterior teve falha confirmada.
+    """
+
+    entrega = obter_entrega_recotacao_admin(
+        payment_record_id
+    )
+
+    if not entrega:
+        raise ValueError(
+            "Entrega do recálculo não encontrada."
+        )
+
+    if entrega["status"] != "failed":
+        raise ValueError(
+            "Só é possível tentar novamente uma entrega "
+            "com falha confirmada."
+        )
+
+    operacao = obter_operacao(
+        obter_recebimento(payment_record_id)["operation_id"]
+    )
+
+    if not operacao:
+        raise RuntimeError(
+            "Operação vinculada ao recebimento não encontrada."
+        )
+
+    conversa = obter_dados_conversa(
+        operacao["conversation_id"]
+    )
+
+    if not conversa:
+        raise RuntimeError(
+            "Conversa do cliente não encontrada."
+        )
+
+    if entrega["conversation_id"] != operacao["conversation_id"]:
+        raise RuntimeError(
+            "A entrega não corresponde à conversa da operação."
+        )
+
+    reativada = reativar_entrega_recotacao_admin(
+        entrega["id"]
+    )
+
+    if not reativada:
+        raise RuntimeError(
+            "Não foi possível reativar a entrega. "
+            "O status pode ter sido alterado."
+        )
+
+    return enviar_entrega_recotacao_admin(
+        payment_record_id=payment_record_id,
+        operation_id=operacao["id"],
+        conversation_id=operacao["conversation_id"],
+        chat_id=conversa["chat_id"]
+    )
+
+
 def processar_confirmacao_recotacao_admin(
     chat_id,
     payment_record_id,
