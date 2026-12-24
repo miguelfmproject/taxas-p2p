@@ -4203,3 +4203,32 @@ def marcar_entrega_recotacao_falha(
             resultado = cursor.fetchone()
 
     return resultado is not None
+
+
+def reativar_entrega_recotacao_admin(delivery_id):
+    """
+    Reativa somente entregas cuja falha foi confirmada.
+    Nunca reativa entregas com resultado de envio incerto.
+    """
+
+    sql = """
+        UPDATE admin_recalculation_deliveries
+        SET
+            status = 'pending',
+            last_error = NULL,
+            updated_at = NOW()
+        WHERE
+            id = %s
+            AND status = 'failed'
+        RETURNING id;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(
+                sql,
+                (delivery_id,)
+            )
+            resultado = cursor.fetchone()
+
+    return resultado is not None
