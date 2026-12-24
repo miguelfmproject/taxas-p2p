@@ -3780,12 +3780,31 @@ def processar_entrada_valor_recotacao_admin(
             f"Comprovante: #{sessao['payment_record_id']}\n"
             f"Cotação de referência: #{cotacao['id']}\n"
             f"Direção: {direcao}\n"
-            f"Calculadora a utilizar: {calculadora_manual}\n"
+            f"Calculadora: {calculadora_manual}\n"
             f"Moeda do valor manual: {moeda}\n\n"
             f"Valor digitado: {texto_original}\n"
-            f"Valor normalizado: {valor_normalizado:.2f}\n\n"
-            "Valor recebido e normalizado.\n"
-            "A próxima etapa será a confirmação."
+            f"Valor normalizado: {formatar_valor(valor_normalizado)}\n\n"
+            "📊 RESULTADO DO CÁLCULO\n\n"
+        )
+
+        if direcao == "Brasil → Venezuela":
+
+            texto_tela += (
+                f"Reais: {formatar_valor(resultado_calculo['reais'])}\n"
+                f"Bolívares: {formatar_valor(resultado_calculo['bolivares'])}\n"
+                f"Dólares BCV: {formatar_valor(resultado_calculo['dolar_bcv'])}\n\n"
+            )
+
+        else:
+
+            texto_tela += (
+                f"Bolívares: {formatar_valor(resultado_calculo['bolivares'])}\n"
+                f"Dólares BCV: {formatar_valor(resultado_calculo['dolar_bcv'])}\n"
+                f"Reais: {formatar_valor(resultado_calculo['reais'])}\n\n"
+            )
+
+        texto_tela += (
+            "Confira os valores antes de confirmar o recálculo."
         )
 
         teclado = {
