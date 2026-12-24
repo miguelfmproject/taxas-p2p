@@ -4261,42 +4261,13 @@ def processar_confirmacao_recotacao_admin(
             "Recálculo gravado, mas conversa não encontrada."
         )
 
-    resposta_cliente = requests.post(
-        f"{BASE_URL}/sendMessage",
-        data={
-            "chat_id": conversa["chat_id"],
-            "text": mensagem_cliente,
-            "parse_mode": "Markdown"
-        },
-        timeout=40
-    )
-
-    resposta_cliente.raise_for_status()
-
-    resultado_telegram = resposta_cliente.json()
-
-    if not resultado_telegram.get("ok"):
-        raise RuntimeError(
-            "Recálculo gravado, mas o Telegram não confirmou "
-            "o envio da mensagem ao cliente."
-        )
-
-    telegram_message_id = (
-        resultado_telegram.get("result", {}).get("message_id")
-    )
-
-    salvar_mensagem(
-        conversation_id=operacao["conversation_id"],
-        telegram_message_id=telegram_message_id,
-        direction="outgoing",
-        message_type="text",
-        content=mensagem_cliente,
-        sender_type="admin",
-        sender_telegram_user_id=int(ADMIN_TELEGRAM_USER_ID),
+    enviar_entrega_recotacao_admin(
+        payment_record_id=payment_record_id,
         operation_id=dados_recotacao["operation_id"],
-        payment_record_id=payment_record_id
+        conversation_id=operacao["conversation_id"],
+        chat_id=conversa["chat_id"]
     )
-
+    
     resumo_admin = (
         "✅ RECÁLCULO REGISTRADO\n\n"
         f"Operação: #{dados_recotacao['operation_id']}\n"
