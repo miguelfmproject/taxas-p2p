@@ -3717,6 +3717,102 @@ def processar_entrada_valor_recotacao_admin(
         return True
 
 
+def processar_corrigir_valor_recotacao_admin(
+    chat_id,
+    payment_record_id,
+    message_id
+):
+    sessao = obter_sessao_recotacao_admin(chat_id)
+
+    if not sessao:
+        raise ValueError("Sessão de recálculo não encontrada.")
+
+    if sessao["payment_record_id"] != payment_record_id:
+        raise ValueError("O comprovante não corresponde à sessão ativa.")
+
+    if sessao["telegram_message_id"] != message_id:
+        raise ValueError("A mensagem não corresponde à sessão ativa.")
+
+    if sessao["stage"] != "confirming":
+        raise ValueError("A sessão não está aguardando confirmação.")
+
+    salvar_sessao_recotacao_admin(
+        admin_chat_id=chat_id,
+        payment_record_id=payment_record_id,
+        telegram_message_id=message_id,
+        stage="awaiting_value",
+        reference_quote_id=sessao["reference_quote_id"]
+    )
+
+    texto = (
+        "🧮 RECÁLCULO MANUAL\n\n"
+        f"Comprovante: #{payment_record_id}\n"
+        f"Cotação de referência: #{sessao['reference_quote_id']}\n\n"
+        "✏️ Informe novamente o valor manual.\n\n"
+        "Envie somente o número, podendo utilizar vírgula "
+        "ou ponto decimal."
+    )
+
+    teclado = {
+        "inline_keyboard": [
+            [
+                {
+                    "text": "❌ Cancelar",
+                    "callback_data": (
+                        f"admin:recotar_cancelar:{payment_record_id}"
+                    )
+                }
+            ]
+        ]
+    }
+
+    resposta = requests.post(
+        f"{BASE_URL}/editMessageText",
+        data={
+            "chat_id": chat_id,
+            "message_id": message_id,
+            "text": texto,
+            "reply_markup": json.dumps(teclado)
+        },
+        timeout=40
+    )
+
+    resposta.raise_for_status()
+
+    resultado = resposta.json()
+
+    if not resultado.get("ok"):
+        raise RuntimeError(
+            f"Erro ao voltar para correção do valor: {resultado}"
+        )
+
+
+def processar_trocar_referencia_recotacao_admin(
+    chat_id,
+    payment_record_id,
+    message_id
+):
+    sessao = obter_sessao_recotacao_admin(chat_id)
+
+    if not sessao:
+        raise ValueError("Sessão de recálculo não encontrada.")
+
+    if sessao["payment_record_id"] != payment_record_id:
+        raise ValueError("O comprovante não corresponde à sessão ativa.")
+
+    if sessao["telegram_message_id"] != message_id:
+        raise ValueError("A mensagem não corresponde à sessão ativa.")
+
+    if sessao["stage"] != "confirming":
+        raise ValueError("A sessão não está aguardando confirmação.")
+
+    processar_inicio_recotacao_admin(
+        chat_id,
+        payment_record_id,
+        message_id
+    )
+
+
 def processar_cancelamento_recotacao_admin(
     chat_id,
     payment_record_id,
