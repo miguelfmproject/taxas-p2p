@@ -249,6 +249,18 @@ class TelegramWebhookHandler(BaseHTTPRequestHandler):
                             self.wfile.write(b"OK")
                             return
                             
+                        if mensagem.get("text") is not None:
+
+                            if processar_entrada_valor_recotacao_admin(
+                                chat_id,
+                                texto_admin
+                            ):
+
+                                self.send_response(200)
+                                self.end_headers()
+                                self.wfile.write(b"OK")
+                                return
+                                
                         if comando_admin in ("/start", "/painel"):
 
                             enviar_painel_administrativo(chat_id)
