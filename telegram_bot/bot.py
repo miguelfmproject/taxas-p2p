@@ -3377,6 +3377,122 @@ def processar_inicio_recotacao_admin(
         )
 
 
+def processar_selecao_referencia_recotacao(
+    chat_id,
+    payment_record_id,
+    quote_id,
+    message_id
+):
+    sessao = obter_sessao_recotacao_admin(chat_id)
+
+    if not sessao:
+        raise ValueError("Sessão de recálculo não encontrada.")
+
+    if sessao["payment_record_id"] != payment_record_id:
+        raise ValueError("O comprovante não corresponde à sessão ativa.")
+
+    if sessao["stage"] != "selecting_reference":
+        raise ValueError("A sessão não está aguardando uma referência.")
+
+    if sessao["telegram_message_id"] != message_id:
+        raise ValueError("A mensagem do painel não corresponde à sessão.")
+
+    cotacoes = listar_cotacoes_recebimento(
+        payment_record_id
+    )
+
+    cotacao = next(
+        (
+            item
+            for item in cotacoes
+            if item["id"] == quote_id
+        ),
+        None
+    )
+
+    if not cotacao:
+        raise ValueError(
+            "A cotação selecionada não pertence à operação do comprovante."
+        )
+
+    salvar_sessao_recotacao_admin(
+        admin_chat_id=chat_id,
+        payment_record_id=payment_record_id,
+        telegram_message_id=message_id,
+        stage="awaiting_value",
+        reference_quote_id=quote_id
+    )
+
+    texto = (
+        "🧮 RECÁLCULO MANUAL\n\n"
+        f"Comprovante: #{payment_record_id}\n"
+        f"Cotação de referência: #{quote_id}\n"
+        f"Calculadora original: {cotacao['calculator_type']}\n"
+        f"Valor original: {cotacao['input_amount']}\n\n"
+        "Referência selecionada com sucesso.\n\n"
+        "A próxima etapa será informar o valor manual."
+    )
+
+    teclado = {
+        "inline_keyboard": [
+            [
+                {
+                    "text": "❌ Cancelar",
+                    "callback_data": (
+                        f"admin:recotar_cancelar:{payment_record_id}"
+                    )
+                }
+            ]
+        ]
+    }
+
+    resposta = requests.post(
+        f"{BASE_URL}/editMessageText",
+        data={
+            "chat_id": chat_id,
+            "message_id": message_id,
+            "text": texto,
+            "reply_markup": json.dumps(teclado)
+        },
+        timeout=40
+    )
+
+    resposta.raise_for_status()
+
+    resultado = resposta.json()
+
+    if not resultado.get("ok"):
+        raise RuntimeError(
+            f"Erro ao atualizar seleção de referência: {resultado}"
+        )
+
+
+def processar_cancelamento_recotacao_admin(
+    chat_id,
+    payment_record_id,
+    message_id
+):
+    sessao = obter_sessao_recotacao_admin(chat_id)
+
+    if not sessao:
+        raise ValueError("Não existe sessão de recálculo ativa.")
+
+    if sessao["payment_record_id"] != payment_record_id:
+        raise ValueError("O comprovante não corresponde à sessão ativa.")
+
+    if sessao["telegram_message_id"] != message_id:
+        raise ValueError("A mensagem não corresponde à sessão ativa.")
+
+    limpar_sessao_recotacao_admin(chat_id)
+
+    exibir_cotacoes_recebimento(
+        chat_id,
+        payment_record_id,
+        mensagem_status="↩️ Recálculo manual cancelado.",
+        message_id=message_id
+    )
+
+
 def processar_selecao_comprovante(chat_id, message_id):
 
     try:
