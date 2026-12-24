@@ -3552,6 +3552,153 @@ def processar_selecao_referencia_recotacao(
         )
 
 
+def processar_entrada_valor_recotacao_admin(
+    chat_id,
+    texto
+):
+    sessao = obter_sessao_recotacao_admin(chat_id)
+
+    if not sessao or sessao["stage"] != "awaiting_value":
+        return False
+
+    try:
+
+        texto_original = texto.strip()
+        valor_convertido = converter_entrada_decimal(texto_original)
+
+        valor_decimal = Decimal(valor_convertido)
+
+        if not valor_decimal.is_finite() or valor_decimal <= 0:
+            raise ValueError("Informe um valor numérico positivo.")
+
+        valor_normalizado = valor_decimal.quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP
+        )
+
+        cotacoes = listar_cotacoes_recebimento(
+            sessao["payment_record_id"]
+        )
+
+        cotacao = next(
+            (
+                item
+                for item in cotacoes
+                if item["id"] == sessao["reference_quote_id"]
+            ),
+            None
+        )
+
+        if not cotacao:
+            raise ValueError("Cotação de referência não encontrada.")
+
+        calculadoras_brasil_venezuela = (
+            "brasil_venezuela_reais_enviar",
+            "brasil_venezuela_dolares_receber",
+            "brasil_venezuela_bolivares_receber"
+        )
+
+        calculadoras_venezuela_brasil = (
+            "venezuela_brasil_dolar_bcv_receber",
+            "venezuela_brasil_bolivares_enviar",
+            "venezuela_brasil_reais_receber"
+        )
+
+        calculator_type = cotacao["calculator_type"]
+
+        if calculator_type in calculadoras_brasil_venezuela:
+
+            direcao = "Brasil → Venezuela"
+            moeda = "BRL"
+            calculadora_manual = "Calculadora #1"
+
+        elif calculator_type in calculadoras_venezuela_brasil:
+
+            direcao = "Venezuela → Brasil"
+            moeda = "VES"
+            calculadora_manual = "Calculadora #5"
+
+        else:
+
+            raise ValueError(
+                "Não foi possível identificar a direção da cotação."
+            )
+
+        salvar_sessao_recotacao_admin(
+            admin_chat_id=chat_id,
+            payment_record_id=sessao["payment_record_id"],
+            telegram_message_id=sessao["telegram_message_id"],
+            stage="confirming",
+            reference_quote_id=sessao["reference_quote_id"],
+            input_raw=texto_original,
+            normalized_input=valor_normalizado
+        )
+
+        texto_tela = (
+            "🧮 RECÁLCULO MANUAL\n\n"
+            f"Comprovante: #{sessao['payment_record_id']}\n"
+            f"Cotação de referência: #{cotacao['id']}\n"
+            f"Direção: {direcao}\n"
+            f"Calculadora a utilizar: {calculadora_manual}\n"
+            f"Moeda do valor manual: {moeda}\n\n"
+            f"Valor digitado: {texto_original}\n"
+            f"Valor normalizado: {valor_normalizado:.2f}\n\n"
+            "Valor recebido e normalizado.\n"
+            "A próxima etapa será a confirmação."
+        )
+
+        teclado = {
+            "inline_keyboard": [
+                [
+                    {
+                        "text": "❌ Cancelar",
+                        "callback_data": (
+                            f"admin:recotar_cancelar:"
+                            f"{sessao['payment_record_id']}"
+                        )
+                    }
+                ]
+            ]
+        }
+
+        resposta = requests.post(
+            f"{BASE_URL}/editMessageText",
+            data={
+                "chat_id": chat_id,
+                "message_id": sessao["telegram_message_id"],
+                "text": texto_tela,
+                "reply_markup": json.dumps(teclado)
+            },
+            timeout=40
+        )
+
+        resposta.raise_for_status()
+
+        resultado = resposta.json()
+
+        if not resultado.get("ok"):
+            raise RuntimeError(
+                f"Erro ao exibir valor normalizado: {resultado}"
+            )
+
+        return True
+
+    except (InvalidOperation, ValueError) as erro:
+
+        texto_erro = (
+            f"⚠️ Valor inválido: {erro}\n\n"
+            "Envie somente um número positivo."
+        )
+
+        enviar_mensagem(
+            chat_id,
+            texto_erro,
+            parse_mode=None
+        )
+
+        return True
+
+
 def processar_cancelamento_recotacao_admin(
     chat_id,
     payment_record_id,
