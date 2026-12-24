@@ -2745,6 +2745,38 @@ def processar_callback_admin(callback_query):
                 parse_mode=None
             )
             
+    elif callback_data and callback_data.startswith("admin:recotar_reenviar:"):
+
+        try:
+
+            payment_record_id = int(callback_data.split(":")[-1])
+
+            if payment_record_id <= 0:
+                raise ValueError("Identificador inválido.")
+
+            reenviar_entrega_recotacao_admin(
+                chat_id,
+                payment_record_id
+            )
+
+            enviar_mensagem(
+                chat_id,
+                "✅ Nova tentativa de envio realizada.",
+                parse_mode=None
+            )
+
+        except Exception as erro:
+
+            print(
+                f"ERRO AO REENVIAR RECÁLCULO: {erro}"
+            )
+
+            enviar_mensagem(
+                chat_id,
+                f"⚠️ Não foi possível reenviar: {erro}",
+                parse_mode=None
+            )
+            
     elif callback_data and callback_data.startswith("admin:recotar_cancelar:"):
 
         identificador = callback_data.split(":")[-1]
