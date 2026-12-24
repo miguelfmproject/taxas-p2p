@@ -51,6 +51,7 @@ from telegram_bot.database import (
     listar_cotacoes_recebimento,
     obter_recebimento,
     registrar_confirmacao_recebimento_operacao,
+    registrar_recotacao_recebimento,
     salvar_painel_operacao_admin,
     obter_painel_operacao_admin,
     limpar_painel_operacao_admin,
