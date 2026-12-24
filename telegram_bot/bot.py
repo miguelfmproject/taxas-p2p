@@ -16,6 +16,7 @@ from telegram_bot.remitflow_engine import (
     gerar_mensagem_venezuela_brasil_dolar_bcv_a_reais,
     gerar_mensagem_venezuela_brasil_monto_en_bolivares,
     gerar_mensagem_venezuela_brasil_valor_a_receber_em_reais,
+    formatar_valor,
 )
 
 from sheets import ler_taxas_remitflow
