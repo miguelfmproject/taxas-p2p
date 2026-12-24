@@ -4261,11 +4261,34 @@ def processar_confirmacao_recotacao_admin(
             "Recálculo gravado, mas conversa não encontrada."
         )
 
-    enviar_entrega_recotacao_admin(
-        payment_record_id=payment_record_id,
-        operation_id=dados_recotacao["operation_id"],
-        conversation_id=operacao["conversation_id"],
-        chat_id=conversa["chat_id"]
+    erro_entrega = None
+
+    try:
+
+        enviar_entrega_recotacao_admin(
+            payment_record_id=payment_record_id,
+            operation_id=dados_recotacao["operation_id"],
+            conversation_id=operacao["conversation_id"],
+            chat_id=conversa["chat_id"]
+        )
+
+    except Exception as erro:
+
+        erro_entrega = str(erro)
+
+        print(
+            "RECÁLCULO REGISTRADO, MAS HOUVE "
+            f"PROBLEMA NA ENTREGA AO CLIENTE: {erro}"
+        )
+
+    entrega_atual = obter_entrega_recotacao_admin(
+        payment_record_id
+    )
+
+    status_entrega = (
+        entrega_atual["status"]
+        if entrega_atual
+        else "não encontrada"
     )
     
     resumo_admin = (
