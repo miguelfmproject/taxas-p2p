@@ -4070,3 +4070,136 @@ def limpar_sessao_recotacao_admin(admin_chat_id):
                 sql,
                 (admin_chat_id,)
             )
+
+
+def obter_entrega_recotacao_admin(payment_record_id):
+    """
+    Recupera os dados da entrega de um recálculo.
+    """
+
+    sql = """
+        SELECT
+            id,
+            payment_record_id,
+            quote_id,
+            conversation_id,
+            customer_message,
+            status,
+            attempts,
+            telegram_message_id,
+            last_error
+        FROM admin_recalculation_deliveries
+        WHERE payment_record_id = %s;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(sql, (payment_record_id,))
+            resultado = cursor.fetchone()
+
+    if not resultado:
+        return None
+
+    return {
+        "id": resultado[0],
+        "payment_record_id": resultado[1],
+        "quote_id": resultado[2],
+        "conversation_id": resultado[3],
+        "customer_message": resultado[4],
+        "status": resultado[5],
+        "attempts": resultado[6],
+        "telegram_message_id": resultado[7],
+        "last_error": resultado[8]
+    }
+
+
+def marcar_entrega_recotacao_enviando(delivery_id):
+    """
+    Reserva uma entrega pendente para tentativa de envio.
+    Não permite iniciar duas tentativas simultâneas.
+    """
+
+    sql = """
+        UPDATE admin_recalculation_deliveries
+        SET
+            status = 'sending',
+            attempts = attempts + 1,
+            last_error = NULL,
+            updated_at = NOW()
+        WHERE
+            id = %s
+            AND status = 'pending'
+        RETURNING id;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(sql, (delivery_id,))
+            resultado = cursor.fetchone()
+
+    return resultado is not None
+
+
+def marcar_entrega_recotacao_enviada(
+    delivery_id,
+    telegram_message_id
+):
+    """
+    Registra a confirmação de envio pelo Telegram.
+    """
+
+    sql = """
+        UPDATE admin_recalculation_deliveries
+        SET
+            status = 'sent',
+            telegram_message_id = %s,
+            sent_at = NOW(),
+            updated_at = NOW(),
+            last_error = NULL
+        WHERE
+            id = %s
+            AND status = 'sending'
+        RETURNING id;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(
+                sql,
+                (telegram_message_id, delivery_id)
+            )
+            resultado = cursor.fetchone()
+
+    return resultado is not None
+
+
+def marcar_entrega_recotacao_falha(
+    delivery_id,
+    erro
+):
+    """
+    Registra uma falha na tentativa de entrega.
+    Não inicia uma nova tentativa automaticamente.
+    """
+
+    sql = """
+        UPDATE admin_recalculation_deliveries
+        SET
+            status = 'failed',
+            last_error = %s,
+            updated_at = NOW()
+        WHERE
+            id = %s
+            AND status = 'sending'
+        RETURNING id;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(
+                sql,
+                (str(erro)[:4000], delivery_id)
+            )
+            resultado = cursor.fetchone()
+
+    return resultado is not None
