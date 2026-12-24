@@ -3599,7 +3599,7 @@ def processar_entrada_valor_recotacao_admin(
         )
 
         calculadoras_venezuela_brasil = (
-            "venezuela_brasil_dolar_bcv_receber",
+            "venezuela_brasil_dolares_converter",
             "venezuela_brasil_bolivares_enviar",
             "venezuela_brasil_reais_receber"
         )
