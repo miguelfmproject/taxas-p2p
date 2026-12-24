@@ -4424,9 +4424,27 @@ def processar_confirmacao_recotacao_admin(
             f"Valor a pagar: {formatar_valor(resultado['reais'])} BRL"
         )
 
+    teclado = None
+
+    if status_entrega == "failed":
+
+        teclado = {
+            "inline_keyboard": [
+                [
+                    {
+                        "text": "🔁 Tentar enviar novamente",
+                        "callback_data": (
+                            f"admin:recotar_reenviar:{payment_record_id}"
+                        )
+                    }
+                ]
+            ]
+        }
+
     enviar_mensagem(
         chat_id,
         resumo_admin,
+        teclado=teclado,
         parse_mode=None
     )
 
