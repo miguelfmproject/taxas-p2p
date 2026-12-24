@@ -55,7 +55,10 @@ from telegram_bot.database import (
     limpar_painel_operacao_admin,
     salvar_painel_recebimento_admin,
     obter_painel_recebimento_admin,
-    limpar_painel_recebimento_admin
+    limpar_painel_recebimento_admin,
+    salvar_sessao_recotacao_admin,
+    obter_sessao_recotacao_admin,
+    limpar_sessao_recotacao_admin
 )
 
 from decimal import Decimal
