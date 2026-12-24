@@ -2703,6 +2703,43 @@ def processar_callback_admin(callback_query):
                 parse_mode=None
             )
             
+    elif callback_data and callback_data.startswith("admin:recotar_confirmar:"):
+
+        try:
+
+            payment_record_id = int(callback_data.split(":")[-1])
+            message_id = mensagem.get("message_id")
+
+            if payment_record_id <= 0 or not message_id:
+                raise ValueError("Identificadores inválidos.")
+
+            processar_confirmacao_recotacao_admin(
+                chat_id,
+                payment_record_id,
+                message_id
+            )
+
+        except ValueError as erro:
+
+            enviar_mensagem(
+                chat_id,
+                f"⚠️ Não foi possível confirmar o recálculo: {erro}",
+                parse_mode=None
+            )
+
+        except Exception as erro:
+
+            print(
+                f"ERRO AO CONFIRMAR RECÁLCULO ADMINISTRATIVO: {erro}"
+            )
+
+            enviar_mensagem(
+                chat_id,
+                "❌ Ocorreu um erro durante a confirmação. "
+                "Verifique o banco antes de tentar novamente.",
+                parse_mode=None
+            )
+            
     elif callback_data and callback_data.startswith("admin:recotar_cancelar:"):
 
         identificador = callback_data.split(":")[-1]
