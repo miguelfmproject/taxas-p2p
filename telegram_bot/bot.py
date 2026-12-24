@@ -3696,7 +3696,75 @@ def processar_entrada_valor_recotacao_admin(
             raise ValueError(
                 "Não foi possível identificar a direção da cotação."
             )
+            
+        rate_snapshot = cotacao.get("rate_snapshot")
 
+        if not isinstance(rate_snapshot, dict):
+            raise ValueError(
+                "A cotação de referência não possui "
+                "um snapshot de taxas válido."
+            )
+
+        try:
+
+            if direcao == "Brasil → Venezuela":
+
+                taxa_brl_ves = Decimal(
+                    str(rate_snapshot["taxa_brl_ves"])
+                )
+
+                taxa_bcv = Decimal(
+                    str(rate_snapshot["taxa_bcv"])
+                )
+
+                if (
+                    not taxa_brl_ves.is_finite()
+                    or not taxa_bcv.is_finite()
+                    or taxa_brl_ves <= 0
+                    or taxa_bcv <= 0
+                ):
+                    raise ValueError("Taxas inválidas.")
+
+                resultado_calculo = (
+                    calcular_brasil_venezuela_dolar_final(
+                        reais=valor_normalizado,
+                        taxa_brl_ves=taxa_brl_ves,
+                        taxa_bcv=taxa_bcv
+                    )
+                )
+
+            else:
+
+                taxa_bcv = Decimal(
+                    str(rate_snapshot["taxa_bcv"])
+                )
+
+                taxa_ves_brl = Decimal(
+                    str(rate_snapshot["taxa_ves_brl"])
+                )
+
+                if (
+                    not taxa_bcv.is_finite()
+                    or not taxa_ves_brl.is_finite()
+                    or taxa_bcv <= 0
+                    or taxa_ves_brl <= 0
+                ):
+                    raise ValueError("Taxas inválidas.")
+
+                resultado_calculo = (
+                    calcular_venezuela_brasil_monto_en_bolivares(
+                        bolivares=valor_normalizado,
+                        taxa_bcv=taxa_bcv,
+                        taxa_ves_brl=taxa_ves_brl
+                    )
+                )
+
+        except KeyError as erro:
+
+            raise ValueError(
+                f"Taxa necessária ausente no snapshot: {erro}"
+            )
+            
         salvar_sessao_recotacao_admin(
             admin_chat_id=chat_id,
             payment_record_id=sessao["payment_record_id"],
