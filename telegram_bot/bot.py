@@ -3651,6 +3651,24 @@ def processar_entrada_valor_recotacao_admin(
             "inline_keyboard": [
                 [
                     {
+                        "text": "✏️ Corrigir valor",
+                        "callback_data": (
+                            f"admin:recotar_corrigir:"
+                            f"{sessao['payment_record_id']}"
+                        )
+                    }
+                ],
+                [
+                    {
+                        "text": "🔄 Trocar referência",
+                        "callback_data": (
+                            f"admin:recotar_trocar_ref:"
+                            f"{sessao['payment_record_id']}"
+                        )
+                    }
+                ],
+                [
+                    {
                         "text": "❌ Cancelar",
                         "callback_data": (
                             f"admin:recotar_cancelar:"
