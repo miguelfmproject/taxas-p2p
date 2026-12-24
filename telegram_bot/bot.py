@@ -3169,7 +3169,18 @@ def exibir_cotacoes_recebimento(
         partes.append(
             "Não existem cotações de cliente vinculadas a esta operação."
         )
+        
+    if cotacoes:
 
+        teclado["inline_keyboard"].append([
+            {
+                "text": "🧮 Recálculo manual",
+                "callback_data": (
+                    f"admin:recotar:{payment_record_id}"
+                )
+            }
+        ])
+        
     if cotacoes and len(cotacoes_associadas) == len(cotacoes):
 
         partes.append(
