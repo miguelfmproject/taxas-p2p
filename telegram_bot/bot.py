@@ -3240,6 +3240,105 @@ def exibir_cotacoes_recebimento(
     )
 
 
+def processar_inicio_recotacao_admin(
+    chat_id,
+    payment_record_id,
+    message_id
+):
+    recebimento = obter_recebimento(
+        payment_record_id
+    )
+
+    if not recebimento:
+        raise ValueError("Recebimento não encontrado.")
+
+    cotacoes = listar_cotacoes_recebimento(
+        payment_record_id
+    )
+
+    if not cotacoes:
+        raise ValueError(
+            "Não existem cotações de cliente para usar como referência."
+        )
+
+    partes = [
+        "🧮 RECÁLCULO MANUAL",
+        "",
+        f"Comprovante: #{payment_record_id}",
+        f"Operação: #{recebimento['operation_id']}",
+        "",
+        "Selecione a cotação que será usada como referência:",
+        ""
+    ]
+
+    teclado = {
+        "inline_keyboard": []
+    }
+
+    for cotacao in cotacoes:
+
+        quote_id = cotacao["id"]
+
+        partes.append(
+            f"Cotação #{quote_id}"
+        )
+
+        partes.append(
+            f"Calculadora: {cotacao['calculator_type']}"
+        )
+
+        partes.append(
+            f"Valor original: {cotacao['input_amount']}"
+        )
+
+        partes.append("------------------------")
+
+        teclado["inline_keyboard"].append([
+            {
+                "text": f"Usar cotação #{quote_id}",
+                "callback_data": (
+                    f"admin:recotar_ref:{payment_record_id}:{quote_id}"
+                )
+            }
+        ])
+
+    teclado["inline_keyboard"].append([
+        {
+            "text": "❌ Cancelar",
+            "callback_data": (
+                f"admin:recotar_cancelar:{payment_record_id}"
+            )
+        }
+    ])
+
+    salvar_sessao_recotacao_admin(
+        admin_chat_id=chat_id,
+        payment_record_id=payment_record_id,
+        telegram_message_id=message_id,
+        stage="selecting_reference"
+    )
+
+    resposta = requests.post(
+        f"{BASE_URL}/editMessageText",
+        data={
+            "chat_id": chat_id,
+            "message_id": message_id,
+            "text": "\n".join(partes),
+            "reply_markup": json.dumps(teclado)
+        },
+        timeout=40
+    )
+
+    resposta.raise_for_status()
+
+    resultado = resposta.json()
+
+    if not resultado.get("ok"):
+        raise RuntimeError(
+            f"Erro ao abrir seleção de referência: {resultado}"
+        )
+
+
 def processar_selecao_comprovante(chat_id, message_id):
 
     try:
