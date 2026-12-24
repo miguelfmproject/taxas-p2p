@@ -2582,6 +2582,91 @@ def processar_callback_admin(callback_query):
                 parse_mode=None
             )
             
+    elif callback_data and callback_data.startswith("admin:recotar_ref:"):
+
+        identificadores = callback_data.split(":")
+
+        try:
+
+            if len(identificadores) != 4:
+                raise ValueError("Identificadores inválidos.")
+
+            payment_record_id = int(identificadores[2])
+            quote_id = int(identificadores[3])
+            message_id = mensagem.get("message_id")
+
+            if (
+                payment_record_id <= 0
+                or quote_id <= 0
+                or not message_id
+            ):
+                raise ValueError("Identificadores inválidos.")
+
+            processar_selecao_referencia_recotacao(
+                chat_id,
+                payment_record_id,
+                quote_id,
+                message_id
+            )
+
+        except ValueError as erro:
+
+            enviar_mensagem(
+                chat_id,
+                f"⚠️ Não foi possível selecionar a referência: {erro}",
+                parse_mode=None
+            )
+
+        except Exception as erro:
+
+            print(
+                f"ERRO AO SELECIONAR REFERÊNCIA DO RECÁLCULO: {erro}"
+            )
+
+            enviar_mensagem(
+                chat_id,
+                "❌ Ocorreu um erro ao selecionar a referência.",
+                parse_mode=None
+            )
+
+    elif callback_data and callback_data.startswith("admin:recotar_cancelar:"):
+
+        identificador = callback_data.split(":")[-1]
+
+        try:
+
+            payment_record_id = int(identificador)
+            message_id = mensagem.get("message_id")
+
+            if payment_record_id <= 0 or not message_id:
+                raise ValueError("Identificadores inválidos.")
+
+            processar_cancelamento_recotacao_admin(
+                chat_id,
+                payment_record_id,
+                message_id
+            )
+
+        except ValueError as erro:
+
+            enviar_mensagem(
+                chat_id,
+                f"⚠️ Não foi possível cancelar: {erro}",
+                parse_mode=None
+            )
+
+        except Exception as erro:
+
+            print(
+                f"ERRO AO CANCELAR RECÁLCULO ADMINISTRATIVO: {erro}"
+            )
+
+            enviar_mensagem(
+                chat_id,
+                "❌ Ocorreu um erro ao cancelar o recálculo.",
+                parse_mode=None
+            )
+            
     elif callback_data and callback_data.startswith("admin:vincular:"):
 
         identificadores = callback_data.split(":")
