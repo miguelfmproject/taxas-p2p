@@ -4024,6 +4024,124 @@ def processar_trocar_referencia_recotacao_admin(
     )
 
 
+def enviar_entrega_recotacao_admin(
+    payment_record_id,
+    operation_id,
+    conversation_id,
+    chat_id
+):
+    """
+    Envia ao cliente a mensagem de recálculo registrada na outbox.
+
+    A entrega é marcada como enviada assim que o Telegram
+    confirma o recebimento da mensagem.
+    """
+
+    entrega = obter_entrega_recotacao_admin(
+        payment_record_id
+    )
+
+    if not entrega:
+        raise ValueError(
+            "Entrega do recálculo não encontrada."
+        )
+
+    if entrega["status"] != "pending":
+        raise ValueError(
+            f"Entrega não está pendente. Status: {entrega['status']}"
+        )
+
+    reservada = marcar_entrega_recotacao_enviando(
+        entrega["id"]
+    )
+
+    if not reservada:
+        raise RuntimeError(
+            "Não foi possível reservar a entrega. "
+            "Ela pode já estar sendo processada."
+        )
+
+    try:
+
+        resposta = requests.post(
+            f"{BASE_URL}/sendMessage",
+            data={
+                "chat_id": chat_id,
+                "text": entrega["customer_message"],
+                "parse_mode": "Markdown"
+            },
+            timeout=40
+        )
+
+        resposta.raise_for_status()
+
+        resultado_telegram = resposta.json()
+
+    except requests.exceptions.RequestException as erro:
+
+        print(
+            "ERRO OU RESPOSTA INCERTA NO ENVIO DO RECÁLCULO. "
+            "A entrega permanecerá como sending para revisão: "
+            f"{erro}"
+        )
+
+        raise RuntimeError(
+            "Não foi possível confirmar se o Telegram enviou "
+            "a mensagem. A entrega precisa de revisão manual."
+        )
+
+    if not resultado_telegram.get("ok"):
+
+        erro = resultado_telegram.get(
+            "description",
+            "Telegram não confirmou o envio."
+        )
+
+        marcar_entrega_recotacao_falha(
+            entrega["id"],
+            erro
+        )
+
+        raise RuntimeError(
+            f"Falha confirmada no envio ao cliente: {erro}"
+        )
+
+    telegram_message_id = (
+        resultado_telegram.get("result", {}).get("message_id")
+    )
+
+    if not telegram_message_id:
+        raise RuntimeError(
+            "Telegram confirmou o envio, mas não retornou "
+            "o identificador da mensagem."
+        )
+
+    marcada = marcar_entrega_recotacao_enviada(
+        entrega["id"],
+        telegram_message_id
+    )
+
+    if not marcada:
+        raise RuntimeError(
+            "Mensagem enviada, mas não foi possível atualizar "
+            "o status da entrega no banco."
+        )
+
+    salvar_mensagem(
+        conversation_id=conversation_id,
+        telegram_message_id=telegram_message_id,
+        direction="outgoing",
+        message_type="text",
+        content=entrega["customer_message"],
+        sender_type="admin",
+        sender_telegram_user_id=int(ADMIN_TELEGRAM_USER_ID),
+        operation_id=operation_id,
+        payment_record_id=payment_record_id
+    )
+
+    return telegram_message_id
+
+
 def processar_confirmacao_recotacao_admin(
     chat_id,
     payment_record_id,
