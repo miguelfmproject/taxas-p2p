@@ -61,7 +61,7 @@ from telegram_bot.database import (
     limpar_sessao_recotacao_admin
 )
 
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
 
 
 TOKEN = __import__("os").getenv("TELEGRAM_BOT_TOKEN")
