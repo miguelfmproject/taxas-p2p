@@ -2700,7 +2700,29 @@ def registrar_recotacao_recebimento(
                     "Não foi possível vincular o recálculo "
                     "ao comprovante."
                 )
+                
+            # 8. Registra a mensagem para entrega ao cliente
+            # na mesma transação do recálculo.
 
+            cursor.execute(
+                """
+                INSERT INTO admin_recalculation_deliveries (
+                    payment_record_id,
+                    quote_id,
+                    conversation_id,
+                    customer_message,
+                    status
+                )
+                VALUES (%s, %s, %s, %s, 'pending');
+                """,
+                (
+                    payment_record_id,
+                    recalculated_quote_id,
+                    conversation_id,
+                    customer_message.strip()
+                )
+            )
+            
     return {
         "quote_id": recalculated_quote_id,
         "payment_record_id": payment_record_id,
