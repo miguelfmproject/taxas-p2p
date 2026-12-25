@@ -1821,15 +1821,24 @@ def criar_recebimento(
 
             cursor.execute(
                 """
-                SELECT id
+                SELECT id, status
                 FROM operations
-                WHERE id = %s;
+                WHERE id = %s
+                FOR UPDATE;
                 """,
                 (operation_id,)
             )
 
-            if not cursor.fetchone():
+            operacao = cursor.fetchone()
+
+            if not operacao:
                 raise ValueError("Operação não encontrada.")
+
+            if operacao[1] in ("completed", "cancelled"):
+                raise ValueError(
+                    "Não é possível registrar comprovantes "
+                    "em uma operação concluída ou cancelada."
+                )
 
             cursor.execute(
                 """
