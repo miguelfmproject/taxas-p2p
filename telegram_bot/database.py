@@ -2268,12 +2268,9 @@ def vincular_cotacao_recebimento(
 
             cursor.execute(
                 """
-                SELECT
-                    p.id,
-                    p.operation_id
-                FROM payment_records p
-                WHERE p.id = %s
-                FOR UPDATE;
+                SELECT operation_id
+                FROM payment_records
+                WHERE id = %s;
                 """,
                 (payment_record_id,)
             )
@@ -2283,7 +2280,43 @@ def vincular_cotacao_recebimento(
             if not recebimento:
                 raise ValueError("Recebimento não encontrado.")
 
-            operation_id = recebimento[1]
+            operation_id = recebimento[0]
+
+            cursor.execute(
+                """
+                SELECT status
+                FROM operations
+                WHERE id = %s
+                FOR UPDATE;
+                """,
+                (operation_id,)
+            )
+
+            operacao = cursor.fetchone()
+
+            if not operacao:
+                raise ValueError("Operação não encontrada.")
+
+            if operacao[0] in ("completed", "cancelled"):
+                raise ValueError(
+                    "Não é possível associar cotações "
+                    "a uma operação concluída ou cancelada."
+                )
+
+            cursor.execute(
+                """
+                SELECT id
+                FROM payment_records
+                WHERE id = %s
+                FOR UPDATE;
+                """,
+                (payment_record_id,)
+            )
+
+            recebimento = cursor.fetchone()
+
+            if not recebimento:
+                raise ValueError("Recebimento não encontrado.")
 
             cursor.execute(
                 """
