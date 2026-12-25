@@ -326,6 +326,66 @@ CREATE INDEX IF NOT EXISTS idx_operation_payment_confirmations_operation
 
 
 -- ============================================================
+-- HISTÓRICO FINANCEIRO CONSOLIDADO DAS OPERAÇÕES
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS operation_financial_ledger (
+    id BIGSERIAL PRIMARY KEY,
+
+    operation_id BIGINT NOT NULL UNIQUE
+        REFERENCES operations(id),
+
+    direction VARCHAR(30) NOT NULL,
+
+    received_total NUMERIC(20,8) NOT NULL,
+
+    received_currency VARCHAR(10) NOT NULL,
+
+    base_amount_brl NUMERIC(20,8) NOT NULL,
+
+    profit_percentage NUMERIC(5,4) NOT NULL,
+
+    financial_result_brl NUMERIC(20,8) NOT NULL,
+
+    calculation_snapshot JSONB NOT NULL,
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT operation_financial_direction_check
+        CHECK (
+            direction IN (
+                'brasil_venezuela',
+                'venezuela_brasil'
+            )
+        ),
+
+    CONSTRAINT operation_financial_received_check
+        CHECK (received_total > 0),
+
+    CONSTRAINT operation_financial_currency_check
+        CHECK (received_currency IN ('BRL', 'VES')),
+
+    CONSTRAINT operation_financial_base_check
+        CHECK (base_amount_brl > 0),
+
+    CONSTRAINT operation_financial_percentage_check
+        CHECK (
+            (direction = 'brasil_venezuela'
+                AND profit_percentage = 0.05)
+            OR
+            (direction = 'venezuela_brasil'
+                AND profit_percentage = 0.06)
+        )
+);
+
+CREATE INDEX IF NOT EXISTS idx_operation_financial_ledger_created_at
+    ON operation_financial_ledger(created_at);
+
+CREATE INDEX IF NOT EXISTS idx_operation_financial_ledger_direction
+    ON operation_financial_ledger(direction);
+
+
+-- ============================================================
 -- 7. MENSAGENS
 -- ============================================================
 
