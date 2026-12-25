@@ -2100,15 +2100,9 @@ def atualizar_recebimento(
 
             cursor.execute(
                 """
-                SELECT
-                    p.operation_id,
-                    o.conversation_id,
-                    p.status
-                FROM payment_records p
-                INNER JOIN operations o
-                    ON o.id = p.operation_id
-                WHERE p.id = %s
-                FOR UPDATE OF p;
+                SELECT operation_id
+                FROM payment_records
+                WHERE id = %s;
                 """,
                 (payment_record_id,)
             )
@@ -2118,7 +2112,45 @@ def atualizar_recebimento(
             if not recebimento:
                 raise ValueError("Recebimento não encontrado.")
 
-            operation_id, conversation_id, status_atual = recebimento
+            operation_id = recebimento[0]
+
+            cursor.execute(
+                """
+                SELECT status
+                FROM operations
+                WHERE id = %s
+                FOR UPDATE;
+                """,
+                (operation_id,)
+            )
+
+            operacao = cursor.fetchone()
+
+            if not operacao:
+                raise ValueError("Operação não encontrada.")
+
+            if operacao[0] in ("completed", "cancelled"):
+                raise ValueError(
+                    "Não é possível alterar recebimentos "
+                    "de uma operação concluída ou cancelada."
+                )
+
+            cursor.execute(
+                """
+                SELECT status
+                FROM payment_records
+                WHERE id = %s
+                FOR UPDATE;
+                """,
+                (payment_record_id,)
+            )
+
+            recebimento = cursor.fetchone()
+
+            if not recebimento:
+                raise ValueError("Recebimento não encontrado.")
+
+            status_atual = recebimento[0]
 
             if status_atual == "confirmed":
                 raise ValueError(
