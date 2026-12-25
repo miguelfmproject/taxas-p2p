@@ -2542,21 +2542,9 @@ def registrar_recotacao_recebimento(
 
             cursor.execute(
                 """
-                SELECT
-                    p.operation_id,
-                    p.status,
-                    p.recalculated_quote_id,
-                    o.conversation_id,
-                    o.status
-
-                FROM payment_records p
-
-                INNER JOIN operations o
-                    ON o.id = p.operation_id
-
-                WHERE p.id = %s
-
-                FOR UPDATE OF p;
+                SELECT operation_id
+                FROM payment_records
+                WHERE id = %s;
                 """,
                 (payment_record_id,)
             )
@@ -2567,10 +2555,49 @@ def registrar_recotacao_recebimento(
                 raise ValueError("Comprovante não encontrado.")
 
             operation_id = recebimento[0]
-            payment_status = recebimento[1]
-            existing_recalculation_id = recebimento[2]
-            conversation_id = recebimento[3]
-            operation_status = recebimento[4]
+
+            cursor.execute(
+                """
+                SELECT conversation_id, status
+                FROM operations
+                WHERE id = %s
+                FOR UPDATE;
+                """,
+                (operation_id,)
+            )
+
+            operacao = cursor.fetchone()
+
+            if not operacao:
+                raise ValueError("Operação não encontrada.")
+
+            conversation_id = operacao[0]
+            operation_status = operacao[1]
+
+            if operation_status in ("completed", "cancelled"):
+                raise ValueError(
+                    "A operação já foi concluída ou cancelada."
+                )
+
+            cursor.execute(
+                """
+                SELECT
+                    status,
+                    recalculated_quote_id
+                FROM payment_records
+                WHERE id = %s
+                FOR UPDATE;
+                """,
+                (payment_record_id,)
+            )
+
+            recebimento = cursor.fetchone()
+
+            if not recebimento:
+                raise ValueError("Comprovante não encontrado.")
+
+            payment_status = recebimento[0]
+            existing_recalculation_id = recebimento[1]
 
             if payment_status not in (
                 "reported",
