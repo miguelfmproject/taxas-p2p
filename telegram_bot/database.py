@@ -1614,6 +1614,124 @@ def atualizar_status_operacao(
     return resultado[0]
 
 
+def cancelar_operacao_com_historico(
+    operation_id,
+    cancel_reason,
+    cancelled_by
+):
+    """
+    Cancela uma operação e registra o evento
+    dentro da mesma transação.
+    """
+
+    if (
+        isinstance(operation_id, bool)
+        or not isinstance(operation_id, int)
+        or operation_id <= 0
+    ):
+        raise ValueError("ID de operação inválido.")
+
+    if not cancel_reason or not cancel_reason.strip():
+        raise ValueError("Informe o motivo do cancelamento.")
+
+    if (
+        isinstance(cancelled_by, bool)
+        or not isinstance(cancelled_by, int)
+        or cancelled_by <= 0
+    ):
+        raise ValueError("Administrador inválido.")
+
+    motivo = cancel_reason.strip()
+
+    metadata_json = converter_jsonb({
+        "cancel_reason": motivo
+    })
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+
+            cursor.execute(
+                """
+                SELECT conversation_id, status
+                FROM operations
+                WHERE id = %s
+                FOR UPDATE;
+                """,
+                (operation_id,)
+            )
+
+            operacao = cursor.fetchone()
+
+            if not operacao:
+                raise ValueError("Operação não encontrada.")
+
+            conversation_id = operacao[0]
+            status_atual = operacao[1]
+
+            if status_atual == "completed":
+                raise ValueError(
+                    "Uma operação concluída não pode ser cancelada."
+                )
+
+            if status_atual == "cancelled":
+                raise ValueError(
+                    "Esta operação já está cancelada."
+                )
+
+            cursor.execute(
+                """
+                UPDATE operations
+                SET
+                    status = 'cancelled',
+                    cancel_reason = %s,
+                    cancelled_at = NOW(),
+                    updated_at = NOW()
+                WHERE id = %s;
+                """,
+                (
+                    motivo,
+                    operation_id
+                )
+            )
+
+            cursor.execute(
+                """
+                INSERT INTO operation_events (
+                    conversation_id,
+                    operation_id,
+                    event_type,
+                    description,
+                    actor_type,
+                    actor_telegram_user_id,
+                    metadata
+                )
+                VALUES (
+                    %s,
+                    %s,
+                    'operation_cancelled',
+                    %s,
+                    'admin',
+                    %s,
+                    %s
+                );
+                """,
+                (
+                    conversation_id,
+                    operation_id,
+                    f"Operação cancelada. Motivo: {motivo}",
+                    cancelled_by,
+                    metadata_json
+                )
+            )
+
+    return {
+        "operation_id": operation_id,
+        "conversation_id": conversation_id,
+        "cancel_reason": motivo,
+        "status": "cancelled"
+    }
+
+
 def obter_operacao(operation_id):
     """
     Recupera os dados de uma operação.
