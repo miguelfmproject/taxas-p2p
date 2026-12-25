@@ -4828,6 +4828,67 @@ def processar_comando_entregas_recotacao_pendentes(chat_id):
         )
 
 
+def processar_envio_entrega_pendente_admin(
+    chat_id,
+    payment_record_id
+):
+
+    entrega = obter_entrega_recotacao_admin(
+        payment_record_id
+    )
+
+    if not entrega:
+        raise ValueError("Entrega não encontrada.")
+
+    if entrega["status"] != "pending":
+        raise ValueError(
+            f"Entrega não está pendente. Status atual: "
+            f"{entrega['status']}"
+        )
+
+    recebimento = obter_recebimento(
+        payment_record_id
+    )
+
+    if not recebimento:
+        raise ValueError("Recebimento não encontrado.")
+
+    operacao = obter_operacao(
+        recebimento["operation_id"]
+    )
+
+    if not operacao:
+        raise ValueError("Operação não encontrada.")
+
+    conversa = obter_dados_conversa(
+        operacao["conversation_id"]
+    )
+
+    if not conversa:
+        raise ValueError("Conversa do cliente não encontrada.")
+
+    if entrega["conversation_id"] != operacao["conversation_id"]:
+        raise ValueError(
+            "A entrega não corresponde à conversa da operação."
+        )
+
+    enviar_entrega_recotacao_admin(
+        payment_record_id=payment_record_id,
+        operation_id=operacao["id"],
+        conversation_id=operacao["conversation_id"],
+        chat_id=conversa["chat_id"]
+    )
+
+    enviar_mensagem(
+        chat_id,
+        "✅ ENTREGA REALIZADA\n\n"
+        f"Recebimento: #{payment_record_id}\n"
+        f"Operação: #{operacao['id']}\n"
+        "O Telegram confirmou o envio ao cliente.",
+        parse_mode=None
+    )
+
+
 def processar_comando_recebimentos(chat_id):
 
     limpar_painel_operacao_admin(chat_id)
