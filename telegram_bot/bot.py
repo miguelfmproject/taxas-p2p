@@ -5542,22 +5542,10 @@ def processar_comando_cancelar_operacao(
 
             return
 
-        atualizar_status_operacao(
-            operation_id,
-            "cancelled",
-            motivo
-        )
-
-        criar_evento_operacao(
-            conversation_id=operacao["conversation_id"],
+        cancelamento = cancelar_operacao_com_historico(
             operation_id=operation_id,
-            event_type="operation_cancelled",
-            description=f"Operação cancelada. Motivo: {motivo}",
-            actor_type="admin",
-            actor_telegram_user_id=admin_id,
-            metadata={
-                "cancel_reason": motivo
-            }
+            cancel_reason=motivo,
+            cancelled_by=admin_id
         )
 
         conversa_cliente = obter_dados_conversa(
