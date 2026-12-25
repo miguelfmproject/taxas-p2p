@@ -4232,3 +4232,52 @@ def reativar_entrega_recotacao_admin(delivery_id):
             resultado = cursor.fetchone()
 
     return resultado is not None
+
+
+def listar_entregas_recotacao_pendentes(limite=20):
+    """
+    Lista entregas de recálculo ainda não iniciadas.
+
+    Somente registros com status pending são retornados.
+    Entregas sending nunca devem ser reenviadas automaticamente.
+    """
+
+    if (
+        isinstance(limite, bool)
+        or not isinstance(limite, int)
+        or limite <= 0
+    ):
+        raise ValueError("Limite inválido.")
+
+    sql = """
+        SELECT
+            id,
+            payment_record_id,
+            quote_id,
+            conversation_id,
+            created_at
+        FROM admin_recalculation_deliveries
+        WHERE status = 'pending'
+        ORDER BY created_at ASC
+        LIMIT %s;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(
+                sql,
+                (limite,)
+            )
+
+            resultados = cursor.fetchall()
+
+    return [
+        {
+            "id": item[0],
+            "payment_record_id": item[1],
+            "quote_id": item[2],
+            "conversation_id": item[3],
+            "created_at": item[4]
+        }
+        for item in resultados
+    ]
