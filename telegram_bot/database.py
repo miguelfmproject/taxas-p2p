@@ -3083,7 +3083,13 @@ def calcular_total_cotacoes_recebimento(operation_id):
             if not cursor.fetchone():
                 raise ValueError("Operação não encontrada.")
 
-            cursor.execute(sql, (operation_id,))
+            cursor.execute(
+                sql,
+                (
+                    operation_id,
+                    operation_id
+                )
+            )
             resultados = cursor.fetchall()
 
     total = Decimal("0")
