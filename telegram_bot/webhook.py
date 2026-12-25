@@ -287,7 +287,13 @@ class TelegramWebhookHandler(BaseHTTPRequestHandler):
                         elif comando_admin == "/recebimentos":
 
                             processar_comando_recebimentos(chat_id)
+                            
+                        elif comando_admin == "/entregas_recotacao_pendentes":
 
+                            processar_comando_entregas_recotacao_pendentes(
+                                chat_id
+                            )
+                            
                         elif comando_admin == "/analisar":
 
                             processar_comando_analisar(
