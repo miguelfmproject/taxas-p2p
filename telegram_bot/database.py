@@ -3032,7 +3032,25 @@ def calcular_total_cotacoes_recebimento(operation_id):
     }
 
     sql = """
-        SELECT DISTINCT
+        SELECT
+            q.id,
+            q.calculator_type,
+            q.result_data
+
+        FROM payment_records p
+
+        INNER JOIN quotes q
+            ON q.id = p.recalculated_quote_id
+
+        WHERE
+            p.operation_id = %s
+            AND p.status <> 'rejected'
+            AND p.recalculated_quote_id IS NOT NULL
+            AND q.quote_kind = 'admin_recalculation'
+
+        UNION
+
+        SELECT
             q.id,
             q.calculator_type,
             q.result_data
@@ -3048,9 +3066,10 @@ def calcular_total_cotacoes_recebimento(operation_id):
         WHERE
             p.operation_id = %s
             AND p.status <> 'rejected'
+            AND p.recalculated_quote_id IS NULL
             AND q.quote_kind = 'customer'
 
-        ORDER BY q.id;
+        ORDER BY id;
     """
 
     with obter_conexao() as conexao:
