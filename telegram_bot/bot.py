@@ -2485,6 +2485,47 @@ def processar_callback_admin(callback_query):
 
         processar_comando_operacoes_pendentes(chat_id)
         
+    elif callback_data and callback_data.startswith(
+        "admin:cancelar_iniciar:"
+    ):
+
+        identificador = callback_data.split(":")[-1]
+
+        try:
+
+            operation_id = int(identificador)
+
+            if operation_id <= 0:
+                raise ValueError
+
+            operacao = obter_operacao(operation_id)
+
+            if not operacao:
+                raise ValueError("Operação não encontrada.")
+
+            if operacao["status"] in ("completed", "cancelled"):
+                raise ValueError(
+                    "Esta operação já está encerrada."
+                )
+
+            enviar_mensagem(
+                chat_id,
+                "❌ SOLICITAÇÃO DE CANCELAMENTO\n\n"
+                f"Operação: #{operation_id}\n\n"
+                "Para confirmar o cancelamento, informe o motivo "
+                "utilizando o comando abaixo:\n\n"
+                f"/cancelar_operacao {operation_id} MOTIVO",
+                parse_mode=None
+            )
+
+        except ValueError as erro:
+
+            enviar_mensagem(
+                chat_id,
+                f"⚠️ Não foi possível iniciar o cancelamento: {erro}",
+                parse_mode=None
+            )
+            
     elif callback_data and callback_data.startswith("admin:operacao:"):
 
         identificador = callback_data.split(":")[-1]
