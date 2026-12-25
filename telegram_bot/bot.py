@@ -4771,6 +4771,10 @@ def processar_comando_entregas_recotacao_pendentes(chat_id):
             ""
         ]
 
+        teclado = {
+            "inline_keyboard": []
+        }
+
         for entrega in entregas:
 
             partes.append(
@@ -4782,7 +4786,7 @@ def processar_comando_entregas_recotacao_pendentes(chat_id):
             )
 
             partes.append(
-                f"Operação/conversa: #{entrega['conversation_id']}"
+                f"Conversa: #{entrega['conversation_id']}"
             )
 
             partes.append(
@@ -4791,9 +4795,23 @@ def processar_comando_entregas_recotacao_pendentes(chat_id):
 
             partes.append("------------------------")
 
+            teclado["inline_keyboard"].append([
+                {
+                    "text": (
+                        f"📤 Enviar recebimento "
+                        f"#{entrega['payment_record_id']}"
+                    ),
+                    "callback_data": (
+                        f"admin:recotar_enviar_pendente:"
+                        f"{entrega['payment_record_id']}"
+                    )
+                }
+            ])
+
         enviar_mensagem(
             chat_id,
             "\n".join(partes),
+            teclado=teclado,
             parse_mode=None
         )
 
