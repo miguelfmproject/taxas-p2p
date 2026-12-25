@@ -4306,3 +4306,434 @@ def listar_entregas_recotacao_pendentes(limite=20):
         }
         for item in resultados
     ]
+
+
+def finalizar_operacao_com_historico_financeiro(
+    operation_id,
+    completed_by
+):
+    """
+    Finaliza uma operação e registra seu resultado financeiro.
+
+    A conclusão, o lançamento financeiro e o evento
+    são gravados na mesma transação.
+
+    Comprovantes sem cotações associadas não bloqueiam
+    a conclusão e não entram no cálculo financeiro.
+    """
+
+    identificadores = (
+        operation_id,
+        completed_by
+    )
+
+    for identificador in identificadores:
+        if (
+            isinstance(identificador, bool)
+            or not isinstance(identificador, int)
+            or identificador <= 0
+        ):
+            raise ValueError("Identificador inválido.")
+
+    calculadoras_brasil_venezuela = {
+        "brasil_venezuela_reais_enviar",
+        "brasil_venezuela_dolares_receber",
+        "brasil_venezuela_bolivares_receber"
+    }
+
+    calculadoras_venezuela_brasil = {
+        "venezuela_brasil_dolares_converter",
+        "venezuela_brasil_bolivares_enviar",
+        "venezuela_brasil_reais_receber"
+    }
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+
+            # 1. Bloqueia a operação para impedir
+            # finalizações simultâneas.
+
+            cursor.execute(
+                """
+                SELECT
+                    id,
+                    conversation_id,
+                    status
+                FROM operations
+                WHERE id = %s
+                FOR UPDATE;
+                """,
+                (operation_id,)
+            )
+
+            operacao = cursor.fetchone()
+
+            if not operacao:
+                raise ValueError("Operação não encontrada.")
+
+            (
+                operation_id,
+                conversation_id,
+                status_atual
+            ) = operacao
+
+            if status_atual in ("completed", "cancelled"):
+                raise ValueError(
+                    "Esta operação já foi concluída ou cancelada."
+                )
+
+            # 2. Busca as cotações válidas dos comprovantes.
+            #
+            # Quando existe recálculo administrativo,
+            # utiliza somente o recálculo daquele comprovante.
+            #
+            # Sem recálculo, utiliza as cotações de cliente
+            # associadas ao comprovante.
+            #
+            # O UNION evita duplicar a mesma combinação
+            # de cotação e comprovante.
+
+            cursor.execute(
+                """
+                SELECT
+                    q.id,
+                    q.calculator_type,
+                    q.result_data,
+                    p.id AS payment_record_id
+
+                FROM payment_records p
+
+                INNER JOIN quotes q
+                    ON q.id = p.recalculated_quote_id
+
+                INNER JOIN operation_quotes oq
+                    ON oq.operation_id = p.operation_id
+                    AND oq.quote_id = q.id
+
+                WHERE
+                    p.operation_id = %s
+                    AND p.status <> 'rejected'
+                    AND p.recalculated_quote_id IS NOT NULL
+                    AND q.quote_kind = 'admin_recalculation'
+
+                UNION
+
+                SELECT
+                    q.id,
+                    q.calculator_type,
+                    q.result_data,
+                    p.id AS payment_record_id
+
+                FROM payment_records p
+
+                INNER JOIN payment_record_quotes prq
+                    ON prq.payment_record_id = p.id
+
+                INNER JOIN quotes q
+                    ON q.id = prq.quote_id
+
+                INNER JOIN operation_quotes oq
+                    ON oq.operation_id = p.operation_id
+                    AND oq.quote_id = q.id
+
+                WHERE
+                    p.operation_id = %s
+                    AND p.status <> 'rejected'
+                    AND p.recalculated_quote_id IS NULL
+                    AND q.quote_kind = 'customer'
+
+                ORDER BY id;
+                """,
+                (
+                    operation_id,
+                    operation_id
+                )
+            )
+
+            resultados = cursor.fetchall()
+
+            # 3. Consolida as cotações sem duplicar
+            # uma cotação associada a vários comprovantes.
+
+            cotacoes_unicas = {}
+
+            for resultado in resultados:
+
+                quote_id = resultado[0]
+                calculator_type = resultado[1]
+                result_data = resultado[2]
+                payment_record_id = resultado[3]
+
+                if not isinstance(result_data, dict):
+                    raise ValueError(
+                        f"Resultado inválido na cotação #{quote_id}."
+                    )
+
+                if quote_id not in cotacoes_unicas:
+                    cotacoes_unicas[quote_id] = {
+                        "calculator_type": calculator_type,
+                        "result_data": result_data,
+                        "payment_record_ids": []
+                    }
+
+                elif (
+                    cotacoes_unicas[quote_id]["calculator_type"]
+                    != calculator_type
+                    or cotacoes_unicas[quote_id]["result_data"]
+                    != result_data
+                ):
+                    raise ValueError(
+                        f"Dados inconsistentes na cotação #{quote_id}."
+                    )
+
+                if payment_record_id not in (
+                    cotacoes_unicas[quote_id]["payment_record_ids"]
+                ):
+                    cotacoes_unicas[quote_id][
+                        "payment_record_ids"
+                    ].append(payment_record_id)
+
+            # 4. Prepara o histórico financeiro.
+
+            ledger_id = None
+            received_total = Decimal("0")
+            base_amount_brl = Decimal("0")
+            financial_result_brl = Decimal("0")
+            profit_percentage = None
+            direction = None
+            received_currency = None
+            quote_ids = sorted(cotacoes_unicas.keys())
+
+            if cotacoes_unicas:
+
+                for quote_id, dados in cotacoes_unicas.items():
+
+                    calculator_type = dados["calculator_type"]
+                    result_data = dados["result_data"]
+
+                    if calculator_type in calculadoras_brasil_venezuela:
+
+                        direcao_cotacao = "brasil_venezuela"
+                        campo_recebido = "reais"
+                        moeda_recebida = "BRL"
+
+                    elif calculator_type in calculadoras_venezuela_brasil:
+
+                        direcao_cotacao = "venezuela_brasil"
+                        campo_recebido = "bolivares"
+                        moeda_recebida = "VES"
+
+                    else:
+                        raise ValueError(
+                            f"Calculadora desconhecida na "
+                            f"cotação #{quote_id}: {calculator_type}."
+                        )
+
+                    if direction is None:
+                        direction = direcao_cotacao
+                        received_currency = moeda_recebida
+
+                    elif (
+                        direction != direcao_cotacao
+                        or received_currency != moeda_recebida
+                    ):
+                        raise ValueError(
+                            "A operação possui cotações de direções "
+                            "diferentes. A finalização foi bloqueada."
+                        )
+
+                    try:
+                        valor_recebido = Decimal(
+                            str(result_data[campo_recebido])
+                        )
+
+                        valor_base_brl = Decimal(
+                            str(result_data["reais"])
+                        )
+
+                    except Exception:
+                        raise ValueError(
+                            f"Valores inválidos na cotação #{quote_id}."
+                        )
+
+                    if (
+                        not valor_recebido.is_finite()
+                        or not valor_base_brl.is_finite()
+                        or valor_recebido <= 0
+                        or valor_base_brl <= 0
+                    ):
+                        raise ValueError(
+                            f"Valores inválidos na cotação #{quote_id}."
+                        )
+
+                    received_total += valor_recebido
+                    base_amount_brl += valor_base_brl
+
+                # 5. Aplica o percentual financeiro definido.
+
+                if direction == "brasil_venezuela":
+                    profit_percentage = Decimal("0.05")
+                else:
+                    profit_percentage = Decimal("0.06")
+
+                financial_result_brl = (
+                    base_amount_brl * profit_percentage
+                ).quantize(
+                    Decimal("0.01"),
+                    rounding=ROUND_HALF_UP
+                )
+
+                # 6. Monta o snapshot auditável.
+
+                snapshot = {
+                    "operation_id": operation_id,
+                    "direction": direction,
+                    "received_total": str(received_total),
+                    "received_currency": received_currency,
+                    "base_amount_brl": str(base_amount_brl),
+                    "profit_percentage": str(profit_percentage),
+                    "financial_result_brl": str(financial_result_brl),
+                    "quote_ids": quote_ids,
+                    "quotes_count": len(quote_ids),
+                    "quotes": [
+                        {
+                            "quote_id": quote_id,
+                            "calculator_type": dados["calculator_type"],
+                            "payment_record_ids": sorted(
+                                dados["payment_record_ids"]
+                            )
+                        }
+                        for quote_id, dados in sorted(
+                            cotacoes_unicas.items()
+                        )
+                    ]
+                }
+
+                # 7. Registra o lançamento financeiro.
+
+                cursor.execute(
+                    """
+                    INSERT INTO operation_financial_ledger (
+                        operation_id,
+                        direction,
+                        received_total,
+                        received_currency,
+                        base_amount_brl,
+                        profit_percentage,
+                        financial_result_brl,
+                        calculation_snapshot
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                    RETURNING id;
+                    """,
+                    (
+                        operation_id,
+                        direction,
+                        received_total,
+                        received_currency,
+                        base_amount_brl,
+                        profit_percentage,
+                        financial_result_brl,
+                        converter_jsonb(snapshot)
+                    )
+                )
+
+                ledger_id = cursor.fetchone()[0]
+
+            # 8. Conclui a operação.
+            # Mesmo sem cotações associadas, permite concluir.
+
+            cursor.execute(
+                """
+                UPDATE operations
+                SET
+                    status = 'completed',
+                    completed_at = NOW(),
+                    updated_at = NOW()
+                WHERE id = %s
+                RETURNING id;
+                """,
+                (operation_id,)
+            )
+
+            if not cursor.fetchone():
+                raise ValueError(
+                    "Não foi possível concluir a operação."
+                )
+
+            # 9. Registra o evento na mesma transação.
+
+            if ledger_id is not None:
+                descricao = (
+                    "Operação concluída com histórico financeiro."
+                )
+            else:
+                descricao = (
+                    "Operação concluída sem lançamento financeiro, "
+                    "pois não havia cotações associadas válidas."
+                )
+
+            metadata = {
+                "ledger_id": ledger_id,
+                "quote_ids": quote_ids,
+                "quotes_count": len(quote_ids),
+                "received_total": (
+                    str(received_total)
+                    if ledger_id is not None else None
+                ),
+                "received_currency": received_currency,
+                "base_amount_brl": (
+                    str(base_amount_brl)
+                    if ledger_id is not None else None
+                ),
+                "profit_percentage": (
+                    str(profit_percentage)
+                    if ledger_id is not None else None
+                ),
+                "financial_result_brl": (
+                    str(financial_result_brl)
+                    if ledger_id is not None else None
+                )
+            }
+
+            cursor.execute(
+                """
+                INSERT INTO operation_events (
+                    conversation_id,
+                    operation_id,
+                    event_type,
+                    description,
+                    actor_type,
+                    actor_telegram_user_id,
+                    metadata
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                RETURNING id;
+                """,
+                (
+                    conversation_id,
+                    operation_id,
+                    "operation_completed",
+                    descricao,
+                    "admin",
+                    completed_by,
+                    converter_jsonb(metadata)
+                )
+            )
+
+            event_id = cursor.fetchone()[0]
+
+    return {
+        "operation_id": operation_id,
+        "status": "completed",
+        "ledger_id": ledger_id,
+        "event_id": event_id,
+        "direction": direction,
+        "received_total": received_total,
+        "received_currency": received_currency,
+        "base_amount_brl": base_amount_brl,
+        "profit_percentage": profit_percentage,
+        "financial_result_brl": financial_result_brl,
+        "quote_ids": quote_ids,
+        "quotes_count": len(quote_ids)
+    }
