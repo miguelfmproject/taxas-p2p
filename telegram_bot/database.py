@@ -1539,9 +1539,10 @@ def atualizar_status_operacao(
     cancel_reason=None
 ):
     """
-    Atualiza o status de uma operação.
+    Atualiza o status de uma operação ainda ativa.
 
-    Para cancelamento, exige justificativa.
+    Operações concluídas ou canceladas não podem
+    receber novas atualizações por esta função.
     """
 
     status_validos = (
@@ -1551,56 +1552,48 @@ def atualizar_status_operacao(
         "payment_verification",
         "payment_received",
         "awaiting_payout",
-        "payout_sent",
-        "completed",
-        "cancelled"
+        "payout_sent"
     )
 
     if status not in status_validos:
         raise ValueError("Status de operação inválido.")
 
-    if status == "cancelled":
-        if not cancel_reason or not cancel_reason.strip():
-            raise ValueError(
-                "É obrigatório informar o motivo do cancelamento."
-            )
-
-    sql = """
-        UPDATE operations
-        SET
-            status = %s,
-
-            cancel_reason = CASE
-                WHEN %s = 'cancelled' THEN %s
-                ELSE cancel_reason
-            END,
-
-            cancelled_at = CASE
-                WHEN %s = 'cancelled' THEN NOW()
-                ELSE cancelled_at
-            END,
-
-            completed_at = CASE
-                WHEN %s = 'completed' THEN NOW()
-                ELSE completed_at
-            END,
-
-            updated_at = NOW()
-
-        WHERE id = %s
-
-        RETURNING id;
-    """
-
     with obter_conexao() as conexao:
         with conexao.cursor() as cursor:
+
             cursor.execute(
-                sql,
+                """
+                SELECT status
+                FROM operations
+                WHERE id = %s
+                FOR UPDATE;
+                """,
+                (operation_id,)
+            )
+
+            operacao = cursor.fetchone()
+
+            if not operacao:
+                raise ValueError("Operação não encontrada.")
+
+            status_atual = operacao[0]
+
+            if status_atual in ("completed", "cancelled"):
+                raise ValueError(
+                    "Não é possível atualizar uma operação "
+                    "concluída ou cancelada."
+                )
+
+            cursor.execute(
+                """
+                UPDATE operations
+                SET
+                    status = %s,
+                    updated_at = NOW()
+                WHERE id = %s
+                RETURNING id;
+                """,
                 (
-                    status,
-                    status,
-                    cancel_reason,
-                    status,
                     status,
                     operation_id
                 )
@@ -1608,8 +1601,8 @@ def atualizar_status_operacao(
 
             resultado = cursor.fetchone()
 
-    if not resultado:
-        raise ValueError("Operação não encontrada.")
+            if not resultado:
+                raise ValueError("Não foi possível atualizar a operação.")
 
     return resultado[0]
 
