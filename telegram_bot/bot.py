@@ -4748,6 +4748,68 @@ def processar_comando_pendentes(chat_id):
 )
 
 
+def processar_comando_entregas_recotacao_pendentes(chat_id):
+
+    try:
+
+        entregas = listar_entregas_recotacao_pendentes(
+            limite=20
+        )
+
+        if not entregas:
+
+            enviar_mensagem(
+                chat_id,
+                "✅ Não existem entregas de recálculo pendentes.",
+                parse_mode=None
+            )
+
+            return
+
+        partes = [
+            f"📤 ENTREGAS DE RECÁLCULO PENDENTES: {len(entregas)}",
+            ""
+        ]
+
+        for entrega in entregas:
+
+            partes.append(
+                f"Recebimento: #{entrega['payment_record_id']}"
+            )
+
+            partes.append(
+                f"Nova cotação: #{entrega['quote_id']}"
+            )
+
+            partes.append(
+                f"Operação/conversa: #{entrega['conversation_id']}"
+            )
+
+            partes.append(
+                f"Entrega ID: {entrega['id']}"
+            )
+
+            partes.append("------------------------")
+
+        enviar_mensagem(
+            chat_id,
+            "\n".join(partes),
+            parse_mode=None
+        )
+
+    except Exception as erro:
+
+        print(
+            f"ERRO AO LISTAR ENTREGAS PENDENTES: {erro}"
+        )
+
+        enviar_mensagem(
+            chat_id,
+            "❌ Não foi possível consultar as entregas pendentes.",
+            parse_mode=None
+        )
+
+
 def processar_comando_recebimentos(chat_id):
 
     limpar_painel_operacao_admin(chat_id)
