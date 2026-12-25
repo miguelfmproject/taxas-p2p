@@ -1,7 +1,7 @@
 import os
 import json
 
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 import psycopg
 
