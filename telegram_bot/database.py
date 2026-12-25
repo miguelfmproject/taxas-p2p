@@ -4382,6 +4382,23 @@ def finalizar_operacao_com_historico_financeiro(
                     "Esta operação já foi concluída ou cancelada."
                 )
 
+            # Bloqueia os comprovantes existentes desta operação.
+            # Impede alterações nas associações e nos recálculos
+            # enquanto o histórico financeiro é consolidado.
+
+            cursor.execute(
+                """
+                SELECT id
+                FROM payment_records
+                WHERE operation_id = %s
+                ORDER BY id
+                FOR UPDATE;
+                """,
+                (operation_id,)
+            )
+
+            cursor.fetchall()
+
             # 2. Busca as cotações válidas dos comprovantes.
             #
             # Quando existe recálculo administrativo,
