@@ -23,6 +23,7 @@ from telegram_bot.bot import (
     eh_administrador,
     processar_comando_pendentes,
     processar_comando_recebimentos,
+    processar_comando_entregas_recotacao_pendentes,
     processar_comando_analisar,
     processar_comando_classificacao,
     processar_comando_detalhar_recebimento,
