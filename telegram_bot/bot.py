@@ -2746,6 +2746,32 @@ def processar_callback_admin(callback_query):
                 parse_mode=None
             )
             
+    elif callback_data and callback_data.startswith("admin:recotar_enviar_pendente:"):
+
+        try:
+
+            payment_record_id = int(callback_data.split(":")[-1])
+
+            if payment_record_id <= 0:
+                raise ValueError("Identificador inválido.")
+
+            processar_envio_entrega_pendente_admin(
+                chat_id,
+                payment_record_id
+            )
+
+        except Exception as erro:
+
+            print(
+                f"ERRO AO ENVIAR ENTREGA PENDENTE: {erro}"
+            )
+
+            enviar_mensagem(
+                chat_id,
+                f"⚠️ Não foi possível enviar a entrega: {erro}",
+                parse_mode=None
+            )
+            
     elif callback_data and callback_data.startswith("admin:recotar_reenviar:"):
 
         try:
