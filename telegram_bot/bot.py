@@ -67,7 +67,10 @@ from telegram_bot.database import (
     limpar_painel_recebimento_admin,
     salvar_sessao_recotacao_admin,
     obter_sessao_recotacao_admin,
-    limpar_sessao_recotacao_admin
+    limpar_sessao_recotacao_admin,
+    salvar_sessao_cancelamento_operacao,
+    obter_sessao_cancelamento_operacao,
+    limpar_sessao_cancelamento_operacao
 )
 
 from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
