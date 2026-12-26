@@ -253,6 +253,17 @@ class TelegramWebhookHandler(BaseHTTPRequestHandler):
                             
                         if mensagem.get("text") is not None:
 
+                            if processar_motivo_cancelamento_admin(
+                                chat_id,
+                                telegram_user_id,
+                                texto_admin
+                            ):
+
+                                self.send_response(200)
+                                self.end_headers()
+                                self.wfile.write(b"OK")
+                                return
+
                             if processar_entrada_valor_recotacao_admin(
                                 chat_id,
                                 texto_admin
