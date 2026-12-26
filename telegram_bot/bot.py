@@ -2499,7 +2499,7 @@ def processar_callback_admin(callback_query):
             operation_id = int(identificador)
 
             if operation_id <= 0:
-                raise ValueError
+                raise ValueError("Identificador de operação inválido.")
 
             operacao = obter_operacao(operation_id)
 
@@ -2511,17 +2511,32 @@ def processar_callback_admin(callback_query):
                     "Esta operação já está encerrada."
                 )
 
-            enviar_mensagem(
+            telegram_message_id = enviar_mensagem(
                 chat_id,
                 "❌ SOLICITAÇÃO DE CANCELAMENTO\n\n"
                 f"Operação: #{operation_id}\n\n"
-                "Para confirmar o cancelamento, informe o motivo "
-                "utilizando o comando abaixo:\n\n"
-                f"/cancelar_operacao {operation_id} MOTIVO",
-                parse_mode=None
+                "Informe agora o motivo do cancelamento "
+                "em uma única mensagem.\n\n"
+                "⚠️ A operação ainda NÃO será cancelada. "
+                "Você poderá revisar o motivo antes de confirmar.",
+                parse_mode=None,
+                retornar_message_id=True
             )
 
-        except ValueError as erro:
+            if not telegram_message_id:
+                raise RuntimeError(
+                    "Não foi possível enviar a solicitação."
+                )
+
+            salvar_sessao_cancelamento_operacao(
+                admin_chat_id=chat_id,
+                operation_id=operation_id,
+                requested_by=usuario.get("id"),
+                stage="awaiting_reason",
+                telegram_message_id=telegram_message_id
+            )
+
+        except Exception as erro:
 
             enviar_mensagem(
                 chat_id,
