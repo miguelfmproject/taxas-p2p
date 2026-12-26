@@ -203,6 +203,168 @@ def enviar_mensagem(
         return False
 
 
+def processar_motivo_cancelamento_admin(
+    chat_id,
+    admin_id,
+    motivo
+):
+    sessao = obter_sessao_cancelamento_operacao(
+        chat_id
+    )
+
+    if not sessao:
+        return False
+
+    if sessao["requested_by"] != admin_id:
+
+        enviar_mensagem(
+            chat_id,
+            "⚠️ Esta solicitação pertence a outro administrador.",
+            parse_mode=None
+        )
+
+        return True
+
+    if sessao["stage"] == "confirming":
+
+        enviar_mensagem(
+            chat_id,
+            "⚠️ Já existe uma confirmação de cancelamento "
+            "aguardando sua decisão. Utilize os botões exibidos.",
+            parse_mode=None
+        )
+
+        return True
+
+    if sessao["stage"] != "awaiting_reason":
+        return False
+
+    motivo = (motivo or "").strip()
+
+    if not motivo:
+
+        enviar_mensagem(
+            chat_id,
+            "⚠️ O motivo não pode ficar vazio. "
+            "Envie novamente o motivo do cancelamento.",
+            parse_mode=None
+        )
+
+        return True
+
+    operation_id = sessao["operation_id"]
+    telegram_message_id = sessao["telegram_message_id"]
+
+    if not telegram_message_id:
+
+        enviar_mensagem(
+            chat_id,
+            "❌ Não foi possível localizar a mensagem "
+            "da solicitação. Inicie o cancelamento novamente.",
+            parse_mode=None
+        )
+
+        limpar_sessao_cancelamento_operacao(chat_id)
+
+        return True
+
+    teclado = {
+        "inline_keyboard": [
+            [
+                {
+                    "text": "❌ Confirmar cancelamento",
+                    "callback_data": (
+                        f"admin:cancelar_confirmar:{operation_id}"
+                    )
+                }
+            ],
+            [
+                {
+                    "text": "↩️ Voltar sem cancelar",
+                    "callback_data": (
+                        f"admin:cancelar_voltar:{operation_id}"
+                    )
+                }
+            ]
+        ]
+    }
+
+    texto_confirmacao = (
+        "⚠️ CONFIRMAR CANCELAMENTO\n\n"
+        f"Operação: #{operation_id}\n\n"
+        "Motivo informado:\n"
+        f"{motivo}\n\n"
+        "A operação ainda NÃO foi cancelada.\n\n"
+        "Confirme somente se deseja realmente "
+        "cancelar esta operação."
+    )
+
+    try:
+
+        salvar_sessao_cancelamento_operacao(
+            admin_chat_id=chat_id,
+            operation_id=operation_id,
+            requested_by=admin_id,
+            stage="confirming",
+            telegram_message_id=telegram_message_id,
+            cancel_reason=motivo
+        )
+
+        resposta = requests.post(
+            f"{BASE_URL}/editMessageText",
+            data={
+                "chat_id": chat_id,
+                "message_id": telegram_message_id,
+                "text": texto_confirmacao,
+                "reply_markup": json.dumps(teclado)
+            },
+            timeout=40
+        )
+
+        resposta.raise_for_status()
+
+        resultado = resposta.json()
+
+        if not resultado.get("ok"):
+            raise RuntimeError(
+                f"Telegram recusou a atualização: {resultado}"
+            )
+
+        return True
+
+    except Exception as erro:
+
+        print(
+            f"ERRO AO PREPARAR CONFIRMAÇÃO DE CANCELAMENTO: {erro}"
+        )
+
+        try:
+
+            salvar_sessao_cancelamento_operacao(
+                admin_chat_id=chat_id,
+                operation_id=operation_id,
+                requested_by=admin_id,
+                stage="awaiting_reason",
+                telegram_message_id=telegram_message_id
+            )
+
+        except Exception as erro_sessao:
+
+            print(
+                f"ERRO AO RESTAURAR SESSÃO DE CANCELAMENTO: "
+                f"{erro_sessao}"
+            )
+
+        enviar_mensagem(
+            chat_id,
+            "❌ Não foi possível preparar a confirmação. "
+            "Envie novamente o motivo.",
+            parse_mode=None
+        )
+
+        return True
+
+
 def encaminhar_mensagem_admin(chat_id_admin, texto, admin_id):
 
     painel = obter_painel_operacao_admin(
