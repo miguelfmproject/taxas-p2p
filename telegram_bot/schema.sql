@@ -798,6 +798,56 @@ CREATE TABLE IF NOT EXISTS admin_recalculation_sessions (
 
 
 -- ============================================================
+-- SESSÕES DE CANCELAMENTO DE OPERAÇÕES
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS admin_operation_cancellation_sessions (
+    admin_chat_id BIGINT PRIMARY KEY,
+
+    operation_id BIGINT NOT NULL
+        REFERENCES operations(id),
+
+    requested_by BIGINT NOT NULL,
+
+    stage VARCHAR(30) NOT NULL,
+
+    cancel_reason TEXT,
+
+    telegram_message_id BIGINT,
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT admin_operation_cancellation_stage_check
+        CHECK (
+            stage IN (
+                'awaiting_reason',
+                'confirming'
+            )
+        ),
+
+    CONSTRAINT admin_operation_cancellation_reason_check
+        CHECK (
+            (
+                stage = 'awaiting_reason'
+                AND cancel_reason IS NULL
+            )
+            OR
+            (
+                stage = 'confirming'
+                AND cancel_reason IS NOT NULL
+                AND LENGTH(TRIM(cancel_reason)) > 0
+            )
+        )
+);
+
+CREATE INDEX IF NOT EXISTS
+    idx_admin_operation_cancellation_operation
+ON admin_operation_cancellation_sessions(operation_id);
+
+
+-- ============================================================
 -- CONTROLE DE ENTREGA DOS RECÁLCULOS ADMINISTRATIVOS
 -- ============================================================
 
