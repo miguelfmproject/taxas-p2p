@@ -34,7 +34,8 @@ from telegram_bot.bot import (
     processar_callback_admin,
     encaminhar_mensagem_admin,
     encaminhar_arquivo_admin,
-    processar_entrada_valor_recotacao_admin
+    processar_entrada_valor_recotacao_admin,
+    processar_motivo_cancelamento_admin
 )
 
 from decimal import Decimal, InvalidOperation
