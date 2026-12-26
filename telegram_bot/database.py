@@ -4509,6 +4509,212 @@ def limpar_sessao_recotacao_admin(admin_chat_id):
             )
 
 
+def salvar_sessao_cancelamento_operacao(
+    admin_chat_id,
+    operation_id,
+    requested_by,
+    stage,
+    telegram_message_id=None,
+    cancel_reason=None
+):
+    """
+    Cria ou atualiza uma sessão de cancelamento.
+
+    Mantém somente uma sessão ativa por chat administrativo.
+    """
+
+    identificadores = (
+        admin_chat_id,
+        operation_id,
+        requested_by
+    )
+
+    for identificador in identificadores:
+        if (
+            isinstance(identificador, bool)
+            or not isinstance(identificador, int)
+            or identificador <= 0
+        ):
+            raise ValueError(
+                "Identificador da sessão inválido."
+            )
+
+    if telegram_message_id is not None:
+        if (
+            isinstance(telegram_message_id, bool)
+            or not isinstance(telegram_message_id, int)
+            or telegram_message_id <= 0
+        ):
+            raise ValueError(
+                "Identificador da mensagem inválido."
+            )
+
+    if stage not in ("awaiting_reason", "confirming"):
+        raise ValueError("Etapa da sessão inválida.")
+
+    if stage == "awaiting_reason":
+        if cancel_reason is not None:
+            raise ValueError(
+                "A sessão ainda não deve possuir motivo."
+            )
+
+    if stage == "confirming":
+        if (
+            not isinstance(cancel_reason, str)
+            or not cancel_reason.strip()
+        ):
+            raise ValueError(
+                "Informe o motivo do cancelamento."
+            )
+
+        cancel_reason = cancel_reason.strip()
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+
+            cursor.execute(
+                """
+                SELECT status
+                FROM operations
+                WHERE id = %s
+                FOR UPDATE;
+                """,
+                (operation_id,)
+            )
+
+            operacao = cursor.fetchone()
+
+            if not operacao:
+                raise ValueError("Operação não encontrada.")
+
+            status = operacao[0]
+
+            if status in ("completed", "cancelled"):
+                raise ValueError(
+                    "Esta operação já está encerrada."
+                )
+
+            cursor.execute(
+                """
+                INSERT INTO admin_operation_cancellation_sessions (
+                    admin_chat_id,
+                    operation_id,
+                    requested_by,
+                    stage,
+                    cancel_reason,
+                    telegram_message_id
+                )
+                VALUES (%s, %s, %s, %s, %s, %s)
+
+                ON CONFLICT (admin_chat_id)
+                DO UPDATE SET
+                    operation_id = EXCLUDED.operation_id,
+                    requested_by = EXCLUDED.requested_by,
+                    stage = EXCLUDED.stage,
+                    cancel_reason = EXCLUDED.cancel_reason,
+                    telegram_message_id = EXCLUDED.telegram_message_id,
+                    updated_at = NOW()
+
+                RETURNING admin_chat_id;
+                """,
+                (
+                    admin_chat_id,
+                    operation_id,
+                    requested_by,
+                    stage,
+                    cancel_reason,
+                    telegram_message_id
+                )
+            )
+
+            resultado = cursor.fetchone()
+
+    return resultado[0]
+
+
+def obter_sessao_cancelamento_operacao(admin_chat_id):
+    """
+    Recupera a sessão de cancelamento do administrador.
+    Retorna None se não existir.
+    """
+
+    if (
+        isinstance(admin_chat_id, bool)
+        or not isinstance(admin_chat_id, int)
+        or admin_chat_id <= 0
+    ):
+        raise ValueError(
+            "Identificador do administrador inválido."
+        )
+
+    sql = """
+        SELECT
+            admin_chat_id,
+            operation_id,
+            requested_by,
+            stage,
+            cancel_reason,
+            telegram_message_id,
+            created_at,
+            updated_at
+
+        FROM admin_operation_cancellation_sessions
+
+        WHERE admin_chat_id = %s;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(
+                sql,
+                (admin_chat_id,)
+            )
+
+            resultado = cursor.fetchone()
+
+    if not resultado:
+        return None
+
+    return {
+        "admin_chat_id": resultado[0],
+        "operation_id": resultado[1],
+        "requested_by": resultado[2],
+        "stage": resultado[3],
+        "cancel_reason": resultado[4],
+        "telegram_message_id": resultado[5],
+        "created_at": resultado[6],
+        "updated_at": resultado[7]
+    }
+
+
+def limpar_sessao_cancelamento_operacao(admin_chat_id):
+    """
+    Encerra a sessão de cancelamento.
+    Não altera a operação nem seu histórico.
+    """
+
+    if (
+        isinstance(admin_chat_id, bool)
+        or not isinstance(admin_chat_id, int)
+        or admin_chat_id <= 0
+    ):
+        raise ValueError(
+            "Identificador do administrador inválido."
+        )
+
+    sql = """
+        DELETE FROM admin_operation_cancellation_sessions
+        WHERE admin_chat_id = %s;
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+            cursor.execute(
+                sql,
+                (admin_chat_id,)
+            )
+
+
 def obter_entrega_recotacao_admin(payment_record_id):
     """
     Recupera os dados da entrega de um recálculo.
