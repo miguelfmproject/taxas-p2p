@@ -4994,7 +4994,8 @@ def reenviar_entrega_recotacao_admin(
 def processar_confirmacao_recotacao_admin(
     chat_id,
     payment_record_id,
-    message_id
+    message_id,
+    admin_id
 ):
     sessao = obter_sessao_recotacao_admin(chat_id)
 
