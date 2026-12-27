@@ -2674,17 +2674,6 @@ def associar_cotacoes_recebimento(
 
             if status != "confirmed":
 
-                if (
-                    amount_received is None
-                    or not currency
-                    or calculation_snapshot is None
-                ):
-                    raise ValueError(
-                        "Não é possível confirmar este comprovante. "
-                        "Faltam valor recebido, moeda ou snapshot "
-                        "do cálculo."
-                    )
-
                 cursor.execute(
                     """
                     UPDATE payment_records
