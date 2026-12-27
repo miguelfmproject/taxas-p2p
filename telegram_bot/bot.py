@@ -2845,7 +2845,11 @@ def processar_callback_admin(callback_query):
                 raise RuntimeError(
                     f"Telegram recusou a atualização: {resultado}"
                 )
-
+                
+            limpar_sessao_cancelamento_operacao(
+                chat_id
+            )
+            
         except ValueError as erro:
 
             enviar_mensagem(
