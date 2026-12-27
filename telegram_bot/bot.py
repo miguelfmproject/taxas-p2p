@@ -5867,7 +5867,7 @@ def processar_comando_cancelar_operacao(
             parse_mode=None
         )
 
-        return
+        return False
 
     try:
 
@@ -5884,7 +5884,7 @@ def processar_comando_cancelar_operacao(
             parse_mode=None
         )
 
-        return
+        return False
 
     motivo = partes[2].strip()
 
@@ -5896,7 +5896,7 @@ def processar_comando_cancelar_operacao(
             parse_mode=None
         )
 
-        return
+        return False
 
     try:
 
@@ -5910,7 +5910,7 @@ def processar_comando_cancelar_operacao(
                 parse_mode=None
             )
 
-            return
+            return False
 
         if operacao["status"] == "cancelled":
 
@@ -5920,7 +5920,7 @@ def processar_comando_cancelar_operacao(
                 parse_mode=None
             )
 
-            return
+            return False
 
         if operacao["status"] == "completed":
 
@@ -5931,7 +5931,7 @@ def processar_comando_cancelar_operacao(
                 parse_mode=None
             )
 
-            return
+            return False
 
         cancelamento = cancelar_operacao_com_historico(
             operation_id=operation_id,
