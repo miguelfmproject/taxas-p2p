@@ -5115,7 +5115,8 @@ def processar_confirmacao_recotacao_admin(
         reference_quote_id=sessao["reference_quote_id"],
         input_amount=valor,
         result_data=resultado,
-        customer_message=mensagem_cliente
+        customer_message=mensagem_cliente,
+        admin_id=admin_id
     )
 
     limpar_sessao_recotacao_admin(chat_id)
