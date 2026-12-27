@@ -2729,7 +2729,8 @@ def registrar_recotacao_recebimento(
 
     identificadores = (
         payment_record_id,
-        reference_quote_id
+        reference_quote_id,
+        admin_id
     )
 
     for identificador in identificadores:
