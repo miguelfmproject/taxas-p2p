@@ -376,6 +376,9 @@ operation_id BIGINT NOT NULL
             (direction = 'venezuela_brasil'
                 AND profit_percentage = 0.06)
         )
+    
+    CONSTRAINT operation_financial_operation_direction_unique
+        UNIQUE (operation_id, direction)
 );
 
 CREATE INDEX IF NOT EXISTS idx_operation_financial_ledger_created_at
