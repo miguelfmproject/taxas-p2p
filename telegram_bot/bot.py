@@ -5981,7 +5981,11 @@ def processar_comando_detalhar_recebimento(chat_id, texto):
         )
         
 
-def processar_comando_associar_recebimento(chat_id, texto):
+def processar_comando_associar_recebimento(
+    chat_id,
+    texto,
+    admin_id
+):
 
     partes = texto.strip().split()
 
