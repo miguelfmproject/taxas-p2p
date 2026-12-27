@@ -5040,7 +5040,7 @@ def finalizar_operacao_com_historico_financeiro(
 
                 WHERE
                     p.operation_id = %s
-                    AND p.status <> 'rejected'
+                    AND p.status = 'confirmed'
                     AND p.recalculated_quote_id IS NOT NULL
                     AND q.quote_kind = 'admin_recalculation'
 
@@ -5066,7 +5066,7 @@ def finalizar_operacao_com_historico_financeiro(
 
                 WHERE
                     p.operation_id = %s
-                    AND p.status <> 'rejected'
+                    AND p.status = 'confirmed'
                     AND p.recalculated_quote_id IS NULL
                     AND q.quote_kind = 'customer'
 
