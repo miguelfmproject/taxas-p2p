@@ -331,32 +331,9 @@ CREATE INDEX IF NOT EXISTS idx_operation_payment_confirmations_operation
 
 CREATE TABLE IF NOT EXISTS operation_financial_ledger (
     id BIGSERIAL PRIMARY KEY,
-    
--- Permite dois lançamentos financeiros por operação,
--- um para cada direção de remessa.
 
-ALTER TABLE operation_financial_ledger
-    DROP CONSTRAINT IF EXISTS
-    operation_financial_ledger_operation_id_key;
-
-DO $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1
-        FROM pg_constraint
-        WHERE conrelid = 'operation_financial_ledger'::regclass
-          AND conname =
-              'operation_financial_operation_direction_unique'
-    ) THEN
-        ALTER TABLE operation_financial_ledger
-            ADD CONSTRAINT
-                operation_financial_operation_direction_unique
-            UNIQUE (operation_id, direction);
-    END IF;
-END $$;
-
-operation_id BIGINT NOT NULL
-    REFERENCES operations(id),
+    operation_id BIGINT NOT NULL
+        REFERENCES operations(id),
 
     direction VARCHAR(30) NOT NULL,
 
@@ -398,17 +375,35 @@ operation_id BIGINT NOT NULL
             OR
             (direction = 'venezuela_brasil'
                 AND profit_percentage = 0.06)
-        )
-    
+        ),
+
     CONSTRAINT operation_financial_operation_direction_unique
         UNIQUE (operation_id, direction)
 );
 
-CREATE INDEX IF NOT EXISTS idx_operation_financial_ledger_created_at
-    ON operation_financial_ledger(created_at);
 
-CREATE INDEX IF NOT EXISTS idx_operation_financial_ledger_direction
-    ON operation_financial_ledger(direction);
+-- Permite dois lançamentos financeiros por operação,
+-- um para cada direção de remessa.
+
+ALTER TABLE operation_financial_ledger
+    DROP CONSTRAINT IF EXISTS
+    operation_financial_ledger_operation_id_key;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_constraint
+        WHERE conrelid = 'operation_financial_ledger'::regclass
+          AND conname =
+              'operation_financial_operation_direction_unique'
+    ) THEN
+        ALTER TABLE operation_financial_ledger
+            ADD CONSTRAINT
+                operation_financial_operation_direction_unique
+            UNIQUE (operation_id, direction);
+    END IF;
+END $$;
 
 
 -- ============================================================
