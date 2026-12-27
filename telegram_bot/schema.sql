@@ -332,8 +332,8 @@ CREATE INDEX IF NOT EXISTS idx_operation_payment_confirmations_operation
 CREATE TABLE IF NOT EXISTS operation_financial_ledger (
     id BIGSERIAL PRIMARY KEY,
 
-    operation_id BIGINT NOT NULL UNIQUE
-        REFERENCES operations(id),
+operation_id BIGINT NOT NULL
+    REFERENCES operations(id),
 
     direction VARCHAR(30) NOT NULL,
 
