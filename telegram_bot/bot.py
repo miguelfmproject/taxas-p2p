@@ -3412,7 +3412,8 @@ def processar_callback_admin(callback_query):
             processar_confirmacao_recotacao_admin(
                 chat_id,
                 payment_record_id,
-                message_id
+                message_id,
+                usuario.get("id")
             )
 
         except ValueError as erro:
