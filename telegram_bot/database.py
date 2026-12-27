@@ -2594,9 +2594,6 @@ def associar_cotacoes_recebimento(
                 """
                 SELECT
                     status,
-                    amount_received,
-                    currency,
-                    calculation_snapshot,
                     confirmed_by,
                     confirmed_at
                 FROM payment_records
