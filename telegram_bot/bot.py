@@ -2802,10 +2802,6 @@ def processar_callback_admin(callback_query):
                     "Esta solicitação não corresponde à confirmação ativa."
                 )
 
-            limpar_sessao_cancelamento_operacao(
-                chat_id
-            )
-
             teclado = {
                 "inline_keyboard": [
                     [
