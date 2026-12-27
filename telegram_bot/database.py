@@ -2610,9 +2610,6 @@ def associar_cotacoes_recebimento(
 
             (
                 status,
-                amount_received,
-                currency,
-                calculation_snapshot,
                 existing_confirmed_by,
                 existing_confirmed_at
             ) = recebimento
