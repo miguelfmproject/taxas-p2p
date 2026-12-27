@@ -43,6 +43,7 @@ from telegram_bot.database import (
     atualizar_status_operacao,
     criar_evento_operacao,
     finalizar_operacao_com_historico_financeiro,
+    obter_estatisticas_financeiras,
     cancelar_operacao_com_historico,
     listar_mensagens_pendentes,
     listar_recebimentos_pendentes,
