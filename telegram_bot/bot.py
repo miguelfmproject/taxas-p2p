@@ -2640,7 +2640,106 @@ def processar_callback_admin(callback_query):
         print(
             f"ERRO AO RESPONDER CLIQUE ADMINISTRATIVO: {erro}"
         )
+        
+    if callback_data and callback_data.startswith(
+        "admin:concluir_iniciar:"
+    ):
 
+        try:
+
+            operation_id = int(callback_data.split(":")[-1])
+            message_id = mensagem.get("message_id")
+            admin_id = usuario.get("id")
+
+            if (
+                operation_id <= 0
+                or not message_id
+                or not admin_id
+            ):
+                raise ValueError("Dados da solicitação inválidos.")
+
+            painel = obter_painel_operacao_admin(chat_id)
+
+            if (
+                not painel
+                or painel["operation_id"] != operation_id
+                or painel["telegram_message_id"] != message_id
+            ):
+                raise ValueError(
+                    "Este painel não corresponde à operação selecionada."
+                )
+
+            operacao = obter_operacao(operation_id)
+
+            if not operacao:
+                raise ValueError("Operação não encontrada.")
+
+            if operacao["status"] in ("completed", "cancelled"):
+                raise ValueError("Esta operação já está encerrada.")
+
+            teclado = {
+                "inline_keyboard": [
+                    [
+                        {
+                            "text": "✅ Confirmar conclusão",
+                            "callback_data": (
+                                f"admin:concluir_confirmar:{operation_id}"
+                            )
+                        }
+                    ],
+                    [
+                        {
+                            "text": "↩️ Voltar sem concluir",
+                            "callback_data": (
+                                f"admin:concluir_voltar:{operation_id}"
+                            )
+                        }
+                    ]
+                ]
+            }
+
+            resposta = requests.post(
+                f"{BASE_URL}/editMessageText",
+                data={
+                    "chat_id": chat_id,
+                    "message_id": message_id,
+                    "text": (
+                        "⚠️ CONFIRMAR CONCLUSÃO DA OPERAÇÃO\n\n"
+                        f"Operação: #{operation_id}\n\n"
+                        "Ao confirmar:\n"
+                        "• A operação será encerrada definitivamente.\n"
+                        "• Os lançamentos financeiros serão registrados "
+                        "conforme as cotações válidas.\n"
+                        "• Será criado um evento no histórico.\n\n"
+                        "Essa ação não poderá ser desfeita pelo painel.\n\n"
+                        "Deseja realmente concluir?"
+                    ),
+                    "reply_markup": json.dumps(teclado)
+                },
+                timeout=40
+            )
+
+            resposta.raise_for_status()
+
+            resultado = resposta.json()
+
+            if not resultado.get("ok"):
+                raise RuntimeError(
+                    f"Telegram recusou a atualização: {resultado}"
+                )
+
+        except Exception as erro:
+
+            print(
+                f"ERRO AO INICIAR CONCLUSÃO DA OPERAÇÃO: {erro}"
+            )
+
+            enviar_mensagem(
+                chat_id,
+                f"⚠️ Não foi possível iniciar a conclusão: {erro}",
+                parse_mode=None
+            )
+            
     elif callback_data and callback_data.startswith(
         "admin:concluir_voltar:"
     ):
