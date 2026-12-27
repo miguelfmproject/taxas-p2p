@@ -2991,24 +2991,44 @@ def registrar_recotacao_recebimento(
                 )
             )
 
-            # 7. Vincula exclusivamente ao comprovante
-            # selecionado e protege contra duplicidade.
+            # 7. Vincula o recálculo ao comprovante
+            # e confirma o recebimento na mesma transação.
 
             cursor.execute(
                 """
                 UPDATE payment_records
                 SET
                     recalculated_quote_id = %s,
+                    status = 'confirmed',
+
+                    confirmed_by = CASE
+                        WHEN status = 'confirmed'
+                        THEN confirmed_by
+                        ELSE %s
+                    END,
+
+                    confirmed_at = CASE
+                        WHEN status = 'confirmed'
+                        THEN confirmed_at
+                        ELSE NOW()
+                    END,
+
                     updated_at = NOW()
 
                 WHERE
                     id = %s
                     AND recalculated_quote_id IS NULL
+                    AND status IN (
+                        'reported',
+                        'under_review',
+                        'confirmed'
+                    )
 
                 RETURNING id;
                 """,
                 (
                     recalculated_quote_id,
+                    admin_id,
                     payment_record_id
                 )
             )
@@ -3017,8 +3037,8 @@ def registrar_recotacao_recebimento(
 
             if not resultado:
                 raise ValueError(
-                    "Não foi possível vincular o recálculo "
-                    "ao comprovante."
+                    "Não foi possível vincular e confirmar "
+                    "o comprovante."
                 )
                 
             # 8. Registra a mensagem para entrega ao cliente
