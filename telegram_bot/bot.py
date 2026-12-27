@@ -5987,7 +5987,9 @@ def processar_comando_cancelar_operacao(
             f"⚠️ Não foi possível cancelar a operação: {erro}",
             parse_mode=None
         )
-
+        
+        return False
+        
     except Exception as erro:
 
         print(
@@ -5999,7 +6001,9 @@ def processar_comando_cancelar_operacao(
             "❌ Ocorreu um erro ao cancelar a operação.",
             parse_mode=None
 )
-
+        
+        return False
+        
 
 def processar_comando_classificacao(chat_id, texto):
 
