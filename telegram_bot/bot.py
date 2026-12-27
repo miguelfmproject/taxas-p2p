@@ -3557,7 +3557,8 @@ def processar_callback_admin(callback_query):
                 chat_id,
                 payment_record_id,
                 quote_id,
-                message_id
+                message_id,
+                usuario.get("id")
             )
 
         except ValueError:
