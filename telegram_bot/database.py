@@ -2822,7 +2822,8 @@ def registrar_recotacao_recebimento(
 
             if payment_status not in (
                 "reported",
-                "under_review"
+                "under_review",
+                "confirmed"
             ):
                 raise ValueError(
                     "O comprovante não está disponível para recálculo."
