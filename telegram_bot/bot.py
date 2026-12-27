@@ -2612,6 +2612,144 @@ def enviar_painel_administrativo(chat_id):
     
     enviar_navegacao_admin(chat_id)
 
+
+def formatar_valor_estatistica(valor):
+    valor = float(valor or 0)
+
+    return (
+        f"R$ {valor:,.2f}"
+        .replace(",", "X")
+        .replace(".", ",")
+        .replace("X", ".")
+    )
+
+
+def enviar_estatisticas_financeiras(chat_id):
+
+    estatisticas = obter_estatisticas_financeiras()
+
+    partes = [
+        "📊 ESTATÍSTICAS FINANCEIRAS",
+        "",
+        "Resumo dos períodos:",
+        ""
+    ]
+
+    periodos = []
+
+    for item in estatisticas:
+
+        partes.append(
+            f"📅 {item['descricao']}"
+        )
+
+        partes.append(
+            f"Operações: {item['operacoes']}"
+        )
+
+        partes.append(
+            f"Volume: {formatar_valor_estatistica(item['volume_brl'])}"
+        )
+
+        partes.append(
+            f"Lucro: {formatar_valor_estatistica(item['lucro_brl'])}"
+        )
+
+        partes.append("")
+
+        periodos.append({
+            "text": item["descricao"],
+            "callback_data": (
+                f"admin:estatisticas_periodo:{item['periodo']}"
+            )
+        })
+
+    teclado = {
+        "inline_keyboard": [
+            [botao]
+            for botao in periodos
+        ] + [
+            [
+                {
+                    "text": "🏠 Voltar ao painel",
+                    "callback_data": "admin:inicio"
+                }
+            ]
+        ]
+    }
+
+    enviar_mensagem(
+        chat_id,
+        "\n".join(partes),
+        teclado=teclado,
+        parse_mode=None
+    )
+
+
+def enviar_detalhamento_estatistica(chat_id, periodo):
+
+    estatisticas = obter_estatisticas_financeiras()
+
+    item = next(
+        (
+            registro
+            for registro in estatisticas
+            if registro["periodo"] == periodo
+        ),
+        None
+    )
+
+    if not item:
+        enviar_mensagem(
+            chat_id,
+            "⚠️ Período estatístico não encontrado.",
+            parse_mode=None
+        )
+        return
+
+    partes = [
+        f"📊 DETALHAMENTO — {item['descricao'].upper()}",
+        "",
+        f"Operações: {item['operacoes']}",
+        f"Volume total: {formatar_valor_estatistica(item['volume_brl'])}",
+        f"Lucro total: {formatar_valor_estatistica(item['lucro_brl'])}",
+        "",
+        "🇧🇷 Brasil → Venezuela",
+        f"Operações: {item['operacoes_brasil_venezuela']}",
+        f"Volume: {formatar_valor_estatistica(item['volume_brasil_venezuela'])}",
+        f"Lucro: {formatar_valor_estatistica(item['lucro_brasil_venezuela'])}",
+        "",
+        "🇻🇪 Venezuela → Brasil",
+        f"Operações: {item['operacoes_venezuela_brasil']}",
+        f"Volume: {formatar_valor_estatistica(item['volume_venezuela_brasil'])}",
+        f"Lucro: {formatar_valor_estatistica(item['lucro_venezuela_brasil'])}"
+    ]
+
+    teclado = {
+        "inline_keyboard": [
+            [
+                {
+                    "text": "⬅️ Voltar às estatísticas",
+                    "callback_data": "admin:estatisticas"
+                }
+            ],
+            [
+                {
+                    "text": "🏠 Voltar ao painel",
+                    "callback_data": "admin:inicio"
+                }
+            ]
+        ]
+    }
+
+    enviar_mensagem(
+        chat_id,
+        "\n".join(partes),
+        teclado=teclado,
+        parse_mode=None
+    )
+
+
 def processar_callback_admin(callback_query):
 
     mensagem = callback_query.get("message", {})
