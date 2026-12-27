@@ -5346,7 +5346,8 @@ def processar_associacao_cotacao(
 
         associar_cotacoes_recebimento(
             payment_record_id,
-            [quote_id]
+            [quote_id],
+            admin_id
         )
 
         exibir_cotacoes_recebimento(
