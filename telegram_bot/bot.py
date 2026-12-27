@@ -6032,7 +6032,8 @@ def processar_comando_associar_recebimento(
 
         resultado = associar_cotacoes_recebimento(
             payment_record_id,
-            quote_ids
+            quote_ids,
+            admin_id
         )
 
         cotacoes_texto = ", ".join(
