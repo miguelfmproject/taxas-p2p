@@ -2592,6 +2592,12 @@ def enviar_painel_administrativo(chat_id):
                     "text": "💳 Recebimentos",
                     "callback_data": "admin:recebimentos"
                 }
+            ],
+            [
+                {
+                    "text": "📊 Estatísticas financeiras",
+                    "callback_data": "admin:estatisticas"
+                }
             ]
         ]
     }
