@@ -405,6 +405,12 @@ BEGIN
     END IF;
 END $$;
 
+CREATE INDEX IF NOT EXISTS idx_operation_financial_ledger_created_at
+    ON operation_financial_ledger(created_at);
+
+CREATE INDEX IF NOT EXISTS idx_operation_financial_ledger_direction
+    ON operation_financial_ledger(direction);
+
 
 -- ============================================================
 -- 7. MENSAGENS
