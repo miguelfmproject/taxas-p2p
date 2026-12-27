@@ -2707,7 +2707,8 @@ def registrar_recotacao_recebimento(
     reference_quote_id,
     input_amount,
     result_data,
-    customer_message
+    customer_message,
+    admin_id
 ):
     """
     Registra definitivamente um recálculo administrativo.
