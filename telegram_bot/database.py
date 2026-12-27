@@ -5455,3 +5455,183 @@ def finalizar_operacao_com_historico_financeiro(
         "quote_ids": sorted(cotacoes_unicas.keys()),
         "quotes_count": len(cotacoes_unicas)
     }
+
+
+def obter_estatisticas_financeiras():
+    """
+    Retorna estatísticas financeiras consolidadas
+    nos períodos definidos, usando o histórico de
+    operações concluídas.
+    """
+
+    with obter_conexao() as conexao:
+        with conexao.cursor() as cursor:
+
+            cursor.execute(
+                """
+                WITH periodos AS (
+
+                    SELECT
+                        'hoje' AS periodo,
+                        'Hoje' AS descricao,
+                        (
+                            date_trunc(
+                                'day',
+                                NOW() AT TIME ZONE 'America/Sao_Paulo'
+                            ) AT TIME ZONE 'America/Sao_Paulo'
+                        ) AS inicio,
+                        NOW() AS fim
+
+                    UNION ALL
+
+                    SELECT
+                        'ultimos_7_dias',
+                        'Últimos 7 dias',
+                        NOW() - INTERVAL '7 days',
+                        NOW()
+
+                    UNION ALL
+
+                    SELECT
+                        'ultimos_30_dias',
+                        'Últimos 30 dias',
+                        NOW() - INTERVAL '30 days',
+                        NOW()
+
+                    UNION ALL
+
+                    SELECT
+                        'mes_atual',
+                        'Mês atual',
+                        (
+                            date_trunc(
+                                'month',
+                                NOW() AT TIME ZONE 'America/Sao_Paulo'
+                            ) AT TIME ZONE 'America/Sao_Paulo'
+                        ),
+                        NOW()
+
+                    UNION ALL
+
+                    SELECT
+                        'mes_anterior',
+                        'Mês anterior',
+                        (
+                            date_trunc(
+                                'month',
+                                NOW() AT TIME ZONE 'America/Sao_Paulo'
+                            ) - INTERVAL '1 month'
+                        ) AT TIME ZONE 'America/Sao_Paulo',
+                        (
+                            date_trunc(
+                                'month',
+                                NOW() AT TIME ZONE 'America/Sao_Paulo'
+                            ) AT TIME ZONE 'America/Sao_Paulo'
+                        )
+                )
+
+                SELECT
+                    p.periodo,
+                    p.descricao,
+
+                    COUNT(DISTINCT l.operation_id),
+
+                    COUNT(DISTINCT l.operation_id)
+                        FILTER (
+                            WHERE l.direction = 'brasil_venezuela'
+                        ),
+
+                    COUNT(DISTINCT l.operation_id)
+                        FILTER (
+                            WHERE l.direction = 'venezuela_brasil'
+                        ),
+
+                    COALESCE(
+                        SUM(l.base_amount_brl),
+                        0
+                    ),
+
+                    COALESCE(
+                        SUM(l.base_amount_brl)
+                            FILTER (
+                                WHERE l.direction = 'brasil_venezuela'
+                            ),
+                        0
+                    ),
+
+                    COALESCE(
+                        SUM(l.base_amount_brl)
+                            FILTER (
+                                WHERE l.direction = 'venezuela_brasil'
+                            ),
+                        0
+                    ),
+
+                    COALESCE(
+                        SUM(l.financial_result_brl),
+                        0
+                    ),
+
+                    COALESCE(
+                        SUM(l.financial_result_brl)
+                            FILTER (
+                                WHERE l.direction = 'brasil_venezuela'
+                            ),
+                        0
+                    ),
+
+                    COALESCE(
+                        SUM(l.financial_result_brl)
+                            FILTER (
+                                WHERE l.direction = 'venezuela_brasil'
+                            ),
+                        0
+                    )
+
+                FROM periodos p
+
+                LEFT JOIN operation_financial_ledger l
+                    ON l.created_at >= p.inicio
+                    AND l.created_at < p.fim
+
+                GROUP BY
+                    p.periodo,
+                    p.descricao,
+                    p.inicio
+
+                ORDER BY
+                    CASE p.periodo
+                        WHEN 'hoje' THEN 1
+                        WHEN 'ultimos_7_dias' THEN 2
+                        WHEN 'ultimos_30_dias' THEN 3
+                        WHEN 'mes_atual' THEN 4
+                        WHEN 'mes_anterior' THEN 5
+                    END;
+                """
+            )
+
+            resultados = cursor.fetchall()
+
+    estatisticas = []
+
+    for linha in resultados:
+
+        estatisticas.append({
+            "periodo": linha[0],
+            "descricao": linha[1],
+
+            "operacoes": linha[2],
+            "operacoes_brasil_venezuela": linha[3],
+            "operacoes_venezuela_brasil": linha[4],
+
+            "volume_brl": linha[5],
+            "volume_brasil_venezuela": linha[6],
+            "volume_venezuela_brasil": linha[7],
+
+            "lucro_brl": linha[8],
+            "lucro_brasil_venezuela": linha[9],
+            "lucro_venezuela_brasil": linha[10]
+        })
+
+    return estatisticas
+    
