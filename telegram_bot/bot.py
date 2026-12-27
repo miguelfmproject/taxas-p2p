@@ -327,9 +327,7 @@ def processar_motivo_cancelamento_admin(
             raise RuntimeError(
                 f"Telegram recusou a atualização: {resultado}"
             )
-            
-        limpar_sessao_cancelamento_operacao(chat_id)
-        
+
         return True
 
     except Exception as erro:
