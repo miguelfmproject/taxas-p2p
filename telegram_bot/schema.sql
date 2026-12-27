@@ -250,11 +250,8 @@ ALTER TABLE payment_records
     CHECK (
         status <> 'confirmed'
         OR (
-            amount_received IS NOT NULL
-            AND currency IS NOT NULL
-            AND confirmed_at IS NOT NULL
+            confirmed_at IS NOT NULL
             AND confirmed_by IS NOT NULL
-            AND calculation_snapshot IS NOT NULL
         )
     );
 
