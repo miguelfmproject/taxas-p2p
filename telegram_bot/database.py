@@ -2500,16 +2500,19 @@ def vincular_cotacao_recebimento(
 
 def associar_cotacoes_recebimento(
     payment_record_id,
-    quote_ids
+    quote_ids,
+    confirmed_by
 ):
     """
     Associa uma ou várias cotações de cliente
-    a um comprovante, sem registrar valores individuais.
+    a um comprovante.
 
     Permite:
     - Um comprovante associado a várias cotações.
     - Uma cotação associada a vários comprovantes.
     - Acrescentar associações sem apagar as anteriores.
+    - Confirmar automaticamente o comprovante
+      na primeira associação.
     """
 
     if (
@@ -2518,6 +2521,13 @@ def associar_cotacoes_recebimento(
         or payment_record_id <= 0
     ):
         raise ValueError("ID de recebimento inválido.")
+
+    if (
+        isinstance(confirmed_by, bool)
+        or not isinstance(confirmed_by, int)
+        or confirmed_by <= 0
+    ):
+        raise ValueError("Administrador inválido.")
 
     if isinstance(quote_ids, int) and not isinstance(quote_ids, bool):
         quote_ids = [quote_ids]
@@ -2582,7 +2592,13 @@ def associar_cotacoes_recebimento(
 
             cursor.execute(
                 """
-                SELECT status
+                SELECT
+                    status,
+                    amount_received,
+                    currency,
+                    calculation_snapshot,
+                    confirmed_by,
+                    confirmed_at
                 FROM payment_records
                 WHERE id = %s
                 FOR UPDATE;
@@ -2595,12 +2611,23 @@ def associar_cotacoes_recebimento(
             if not recebimento:
                 raise ValueError("Recebimento não encontrado.")
 
-            status = recebimento[0]
+            (
+                status,
+                amount_received,
+                currency,
+                calculation_snapshot,
+                existing_confirmed_by,
+                existing_confirmed_at
+            ) = recebimento
 
-            if status not in ("reported", "under_review"):
+            if status not in (
+                "reported",
+                "under_review",
+                "confirmed"
+            ):
                 raise ValueError(
-                    "Só é possível associar cotações "
-                    "a comprovantes aguardando análise."
+                    "Este comprovante não está disponível "
+                    "para associação."
                 )
 
             cursor.execute(
@@ -2651,10 +2678,45 @@ def associar_cotacoes_recebimento(
                 ]
             )
 
+            if status != "confirmed":
+
+                if (
+                    amount_received is None
+                    or not currency
+                    or calculation_snapshot is None
+                ):
+                    raise ValueError(
+                        "Não é possível confirmar este comprovante. "
+                        "Faltam valor recebido, moeda ou snapshot "
+                        "do cálculo."
+                    )
+
+                cursor.execute(
+                    """
+                    UPDATE payment_records
+                    SET
+                        status = 'confirmed',
+                        confirmed_by = %s,
+                        confirmed_at = NOW(),
+                        updated_at = NOW()
+                    WHERE
+                        id = %s
+                        AND status IN (
+                            'reported',
+                            'under_review'
+                        );
+                    """,
+                    (
+                        confirmed_by,
+                        payment_record_id
+                    )
+                )
+
     return {
         "payment_record_id": payment_record_id,
-        "quote_ids": cotacoes
-            }
+        "quote_ids": cotacoes,
+        "status": "confirmed"
+    }
 
 
 def registrar_recotacao_recebimento(
