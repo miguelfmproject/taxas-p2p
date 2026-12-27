@@ -2740,15 +2740,17 @@ def processar_callback_admin(callback_query):
 
             motivo = sessao["cancel_reason"]
 
-            processar_comando_cancelar_operacao(
+            cancelamento_concluido = processar_comando_cancelar_operacao(
                 chat_id,
                 f"/cancelar_operacao {operation_id} {motivo}",
                 admin_id
             )
 
-            limpar_sessao_cancelamento_operacao(
-                chat_id
-            )
+            if cancelamento_concluido:
+
+                limpar_sessao_cancelamento_operacao(
+                    chat_id
+                )
 
         except ValueError as erro:
 
