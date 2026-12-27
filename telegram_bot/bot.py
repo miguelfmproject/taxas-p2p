@@ -2641,6 +2641,180 @@ def processar_callback_admin(callback_query):
             f"ERRO AO RESPONDER CLIQUE ADMINISTRATIVO: {erro}"
         )
 
+    elif callback_data and callback_data.startswith(
+        "admin:concluir_voltar:"
+    ):
+
+        try:
+
+            operation_id = int(callback_data.split(":")[-1])
+            message_id = mensagem.get("message_id")
+
+            if operation_id <= 0 or not message_id:
+                raise ValueError("Dados inválidos.")
+
+            painel = obter_painel_operacao_admin(chat_id)
+
+            if (
+                not painel
+                or painel["operation_id"] != operation_id
+                or painel["telegram_message_id"] != message_id
+            ):
+                raise ValueError(
+                    "Este painel não corresponde à operação selecionada."
+                )
+
+            processar_selecao_operacao(
+                chat_id,
+                operation_id,
+                message_id_painel=message_id,
+                enviar_navegacao=False
+            )
+
+        except Exception as erro:
+
+            print(
+                f"ERRO AO VOLTAR DA CONFIRMAÇÃO DE CONCLUSÃO: {erro}"
+            )
+
+            enviar_mensagem(
+                chat_id,
+                f"⚠️ Não foi possível voltar ao painel: {erro}",
+                parse_mode=None
+            )
+
+    elif callback_data and callback_data.startswith(
+        "admin:concluir_confirmar:"
+    ):
+
+        try:
+
+            operation_id = int(callback_data.split(":")[-1])
+            message_id = mensagem.get("message_id")
+            admin_id = usuario.get("id")
+
+            if (
+                operation_id <= 0
+                or not message_id
+                or not admin_id
+            ):
+                raise ValueError("Dados de confirmação inválidos.")
+
+            painel = obter_painel_operacao_admin(chat_id)
+
+            if (
+                not painel
+                or painel["operation_id"] != operation_id
+                or painel["telegram_message_id"] != message_id
+            ):
+                raise ValueError(
+                    "Este painel não corresponde à operação selecionada."
+                )
+
+            resultado = finalizar_operacao_com_historico_financeiro(
+                operation_id=operation_id,
+                completed_by=admin_id
+            )
+
+            partes = [
+                "✅ OPERAÇÃO CONCLUÍDA",
+                "",
+                f"Operação: #{operation_id}",
+                "",
+                f"Lançamentos financeiros: "
+                f"{resultado['financial_entries_count']}",
+                ""
+            ]
+
+            if resultado["financial_entries"]:
+
+                for lancamento in resultado["financial_entries"]:
+
+                    direcoes = {
+                        "brasil_venezuela": "Brasil → Venezuela",
+                        "venezuela_brasil": "Venezuela → Brasil"
+                    }
+
+                    partes.extend([
+                        direcoes.get(
+                            lancamento["direction"],
+                            lancamento["direction"]
+                        ),
+                        (
+                            "Resultado financeiro: R$ "
+                            f"{lancamento['financial_result_brl']}"
+                        ),
+                        (
+                            "Base em reais: R$ "
+                            f"{lancamento['base_amount_brl']}"
+                        ),
+                        ""
+                    ])
+
+                partes.append(
+                    "Resultado financeiro total: R$ "
+                    f"{resultado['financial_result_brl_total']}"
+                )
+
+            else:
+
+                partes.append(
+                    "Nenhuma cotação válida foi encontrada. "
+                    "A operação foi concluída sem lançamento financeiro."
+                )
+
+            teclado = {
+                "inline_keyboard": [
+                    [
+                        {
+                            "text": "📥 Operações pendentes",
+                            "callback_data": "admin:operacoes"
+                        }
+                    ],
+                    [
+                        {
+                            "text": "🏠 Voltar ao painel",
+                            "callback_data": "admin:inicio"
+                        }
+                    ]
+                ]
+            }
+
+            resposta = requests.post(
+                f"{BASE_URL}/editMessageText",
+                data={
+                    "chat_id": chat_id,
+                    "message_id": message_id,
+                    "text": "\n".join(partes),
+                    "reply_markup": json.dumps(teclado)
+                },
+                timeout=40
+            )
+
+            resposta.raise_for_status()
+
+            resposta_telegram = resposta.json()
+
+            if not resposta_telegram.get("ok"):
+                raise RuntimeError(
+                    f"Telegram recusou a atualização: "
+                    f"{resposta_telegram}"
+                )
+
+            limpar_painel_operacao_admin(chat_id)
+
+        except Exception as erro:
+
+            print(
+                f"ERRO AO CONCLUIR OPERAÇÃO: {erro}"
+            )
+
+            enviar_mensagem(
+                chat_id,
+                f"❌ Não foi possível concluir a operação: {erro}",
+                parse_mode=None
+            )
+            
     if callback_data == "admin:inicio":
 
         enviar_painel_administrativo(chat_id)
