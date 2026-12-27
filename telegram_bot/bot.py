@@ -2815,69 +2815,87 @@ def processar_callback_admin(callback_query):
                 completed_by=admin_id
             )
 
-            partes = [
-                "✅ OPERAÇÃO CONCLUÍDA",
-                "",
-                f"Operação: #{operation_id}",
-                "",
-                f"Lançamentos financeiros: "
-                f"{resultado['financial_entries_count']}",
-                ""
-            ]
+        except Exception as erro:
 
-            if resultado["financial_entries"]:
+            print(
+                f"ERRO AO CONCLUIR OPERAÇÃO NO BANCO: {erro}"
+            )
 
-                for lancamento in resultado["financial_entries"]:
+            enviar_mensagem(
+                chat_id,
+                f"❌ Não foi possível concluir a operação: {erro}",
+                parse_mode=None
+            )
 
-                    direcoes = {
-                        "brasil_venezuela": "Brasil → Venezuela",
-                        "venezuela_brasil": "Venezuela → Brasil"
-                    }
+            return False
 
-                    partes.extend([
-                        direcoes.get(
-                            lancamento["direction"],
-                            lancamento["direction"]
-                        ),
-                        (
-                            "Resultado financeiro: R$ "
-                            f"{lancamento['financial_result_brl']}"
-                        ),
-                        (
-                            "Base em reais: R$ "
-                            f"{lancamento['base_amount_brl']}"
-                        ),
-                        ""
-                    ])
+        partes = [
+            "✅ OPERAÇÃO CONCLUÍDA",
+            "",
+            f"Operação: #{operation_id}",
+            "",
+            (
+                "Lançamentos financeiros: "
+                f"{resultado['financial_entries_count']}"
+            ),
+            ""
+        ]
 
-                partes.append(
-                    "Resultado financeiro total: R$ "
-                    f"{resultado['financial_result_brl_total']}"
-                )
+        if resultado["financial_entries"]:
 
-            else:
-
-                partes.append(
-                    "Nenhuma cotação válida foi encontrada. "
-                    "A operação foi concluída sem lançamento financeiro."
-                )
-
-            teclado = {
-                "inline_keyboard": [
-                    [
-                        {
-                            "text": "📥 Operações pendentes",
-                            "callback_data": "admin:operacoes"
-                        }
-                    ],
-                    [
-                        {
-                            "text": "🏠 Voltar ao painel",
-                            "callback_data": "admin:inicio"
-                        }
-                    ]
-                ]
+            direcoes = {
+                "brasil_venezuela": "Brasil → Venezuela",
+                "venezuela_brasil": "Venezuela → Brasil"
             }
+
+            for lancamento in resultado["financial_entries"]:
+
+                partes.extend([
+                    direcoes.get(
+                        lancamento["direction"],
+                        lancamento["direction"]
+                    ),
+                    (
+                        "Resultado financeiro: R$ "
+                        f"{lancamento['financial_result_brl']}"
+                    ),
+                    (
+                        "Base em reais: R$ "
+                        f"{lancamento['base_amount_brl']}"
+                    ),
+                    ""
+                ])
+
+            partes.append(
+                "Resultado financeiro total: R$ "
+                f"{resultado['financial_result_brl_total']}"
+            )
+
+        else:
+
+            partes.append(
+                "Nenhuma cotação válida foi encontrada. "
+                "A operação foi concluída sem lançamento financeiro."
+            )
+
+        teclado = {
+            "inline_keyboard": [
+                [
+                    {
+                        "text": "📥 Operações pendentes",
+                        "callback_data": "admin:operacoes"
+                    }
+                ],
+                [
+                    {
+                        "text": "🏠 Voltar ao painel",
+                        "callback_data": "admin:inicio"
+                    }
+                ]
+            ]
+        }
+
+        try:
 
             resposta = requests.post(
                 f"{BASE_URL}/editMessageText",
@@ -2900,19 +2918,31 @@ def processar_callback_admin(callback_query):
                     f"{resposta_telegram}"
                 )
 
-            limpar_painel_operacao_admin(chat_id)
-
         except Exception as erro:
 
             print(
-                f"ERRO AO CONCLUIR OPERAÇÃO: {erro}"
+                "OPERAÇÃO CONCLUÍDA NO BANCO, "
+                f"MAS HOUVE FALHA AO ATUALIZAR O TELEGRAM: {erro}"
             )
 
             enviar_mensagem(
                 chat_id,
-                f"❌ Não foi possível concluir a operação: {erro}",
+                "\n".join(partes),
+                teclado=teclado,
                 parse_mode=None
             )
+
+        finally:
+
+            try:
+                limpar_painel_operacao_admin(chat_id)
+
+            except Exception as erro:
+
+                print(
+                    "ERRO AO LIMPAR PAINEL APÓS CONCLUSÃO: "
+                    f"{erro}"
+                )
             
     if callback_data == "admin:inicio":
 
