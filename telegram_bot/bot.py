@@ -2706,6 +2706,170 @@ def processar_callback_admin(callback_query):
                 parse_mode=None
             )
             
+    elif callback_data and callback_data.startswith(
+        "admin:cancelar_confirmar:"
+    ):
+
+        try:
+
+            operation_id = int(callback_data.split(":")[-1])
+            admin_id = usuario.get("id")
+            message_id = mensagem.get("message_id")
+
+            if operation_id <= 0 or not admin_id or not message_id:
+                raise ValueError("Dados de confirmação inválidos.")
+
+            sessao = obter_sessao_cancelamento_operacao(
+                chat_id
+            )
+
+            if not sessao:
+                raise ValueError(
+                    "A solicitação de cancelamento não está mais ativa."
+                )
+
+            if (
+                sessao["requested_by"] != admin_id
+                or sessao["operation_id"] != operation_id
+                or sessao["stage"] != "confirming"
+                or sessao["telegram_message_id"] != message_id
+            ):
+                raise ValueError(
+                    "Esta confirmação não corresponde à solicitação ativa."
+                )
+
+            motivo = sessao["cancel_reason"]
+
+            processar_comando_cancelar_operacao(
+                chat_id,
+                f"/cancelar_operacao {operation_id} {motivo}",
+                admin_id
+            )
+
+            limpar_sessao_cancelamento_operacao(
+                chat_id
+            )
+
+        except ValueError as erro:
+
+            enviar_mensagem(
+                chat_id,
+                f"⚠️ Não foi possível confirmar o cancelamento: {erro}",
+                parse_mode=None
+            )
+
+        except Exception as erro:
+
+            print(
+                f"ERRO AO CONFIRMAR CANCELAMENTO: {erro}"
+            )
+
+            enviar_mensagem(
+                chat_id,
+                "❌ Ocorreu um erro ao confirmar o cancelamento.",
+                parse_mode=None
+            )
+
+    elif callback_data and callback_data.startswith(
+        "admin:cancelar_voltar:"
+    ):
+
+        try:
+
+            operation_id = int(callback_data.split(":")[-1])
+            admin_id = usuario.get("id")
+            message_id = mensagem.get("message_id")
+
+            if operation_id <= 0 or not admin_id or not message_id:
+                raise ValueError("Dados da solicitação inválidos.")
+
+            sessao = obter_sessao_cancelamento_operacao(
+                chat_id
+            )
+
+            if not sessao:
+                raise ValueError(
+                    "A solicitação de cancelamento não está mais ativa."
+                )
+
+            if (
+                sessao["requested_by"] != admin_id
+                or sessao["operation_id"] != operation_id
+                or sessao["stage"] != "confirming"
+                or sessao["telegram_message_id"] != message_id
+            ):
+                raise ValueError(
+                    "Esta solicitação não corresponde à confirmação ativa."
+                )
+
+            limpar_sessao_cancelamento_operacao(
+                chat_id
+            )
+
+            teclado = {
+                "inline_keyboard": [
+                    [
+                        {
+                            "text": "📋 Abrir operação",
+                            "callback_data": (
+                                f"admin:operacao:{operation_id}"
+                            )
+                        }
+                    ],
+                    [
+                        {
+                            "text": "📥 Operações pendentes",
+                            "callback_data": "admin:operacoes"
+                        }
+                    ]
+                ]
+            }
+
+            resposta = requests.post(
+                f"{BASE_URL}/editMessageText",
+                data={
+                    "chat_id": chat_id,
+                    "message_id": message_id,
+                    "text": (
+                        "↩️ CANCELAMENTO INTERROMPIDO\n\n"
+                        f"Operação: #{operation_id}\n\n"
+                        "A operação NÃO foi cancelada. "
+                        "Nenhuma alteração foi realizada."
+                    ),
+                    "reply_markup": json.dumps(teclado)
+                },
+                timeout=40
+            )
+
+            resposta.raise_for_status()
+
+            resultado = resposta.json()
+
+            if not resultado.get("ok"):
+                raise RuntimeError(
+                    f"Telegram recusou a atualização: {resultado}"
+                )
+
+        except ValueError as erro:
+
+            enviar_mensagem(
+                chat_id,
+                f"⚠️ Não foi possível voltar: {erro}",
+                parse_mode=None
+            )
+
+        except Exception as erro:
+
+            print(
+                f"ERRO AO INTERROMPER CANCELAMENTO: {erro}"
+            )
+
+            enviar_mensagem(
+                chat_id,
+                "❌ Ocorreu um erro ao interromper o cancelamento.",
+                parse_mode=None
+            )
+
     elif callback_data and callback_data.startswith("admin:operacao:"):
 
         identificador = callback_data.split(":")[-1]
