@@ -5977,7 +5977,9 @@ def processar_comando_cancelar_operacao(
             "O histórico e os registros relacionados foram preservados.",
             parse_mode=None
     )
-
+        
+        return True
+        
     except ValueError as erro:
 
         enviar_mensagem(
