@@ -6577,7 +6577,8 @@ def main():
 
                         processar_comando_associar_recebimento(
                             chat_id,
-                            texto
+                            texto,
+                            mensagem["from"]["id"]
                         )
 
                     continue
