@@ -331,6 +331,29 @@ CREATE INDEX IF NOT EXISTS idx_operation_payment_confirmations_operation
 
 CREATE TABLE IF NOT EXISTS operation_financial_ledger (
     id BIGSERIAL PRIMARY KEY,
+    
+-- Permite dois lançamentos financeiros por operação,
+-- um para cada direção de remessa.
+
+ALTER TABLE operation_financial_ledger
+    DROP CONSTRAINT IF EXISTS
+    operation_financial_ledger_operation_id_key;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_constraint
+        WHERE conrelid = 'operation_financial_ledger'::regclass
+          AND conname =
+              'operation_financial_operation_direction_unique'
+    ) THEN
+        ALTER TABLE operation_financial_ledger
+            ADD CONSTRAINT
+                operation_financial_operation_direction_unique
+            UNIQUE (operation_id, direction);
+    END IF;
+END $$;
 
 operation_id BIGINT NOT NULL
     REFERENCES operations(id),
