@@ -3605,6 +3605,14 @@ def processar_selecao_operacao(
         "inline_keyboard": [
             [
                 {
+                    "text": "✅ Concluir operação",
+                    "callback_data": (
+                        f"admin:concluir_iniciar:{operation_id}"
+                    )
+                }
+            ],
+            [
+                {
                     "text": "❌ Cancelar operação",
                     "callback_data": f"admin:cancelar_iniciar:{operation_id}"
                 }
