@@ -264,8 +264,6 @@ def processar_motivo_cancelamento_admin(
             parse_mode=None
         )
 
-        limpar_sessao_cancelamento_operacao(chat_id)
-
         return True
 
     teclado = {
@@ -329,7 +327,9 @@ def processar_motivo_cancelamento_admin(
             raise RuntimeError(
                 f"Telegram recusou a atualização: {resultado}"
             )
-
+            
+        limpar_sessao_cancelamento_operacao(chat_id)
+        
         return True
 
     except Exception as erro:
