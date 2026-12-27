@@ -5939,27 +5939,90 @@ def processar_comando_cancelar_operacao(
             cancelled_by=admin_id
         )
 
-        conversa_cliente = obter_dados_conversa(
-            operacao["conversation_id"]
+    except ValueError as erro:
+
+        enviar_mensagem(
+            chat_id,
+            f"⚠️ Não foi possível cancelar a operação: {erro}",
+            parse_mode=None
         )
 
-        if conversa_cliente:
+        return False
 
-            chat_cliente = conversa_cliente["chat_id"]
+    except Exception as erro:
+
+        print(
+            f"ERRO AO CANCELAR OPERAÇÃO {operation_id}: {erro}"
+        )
+
+        enviar_mensagem(
+            chat_id,
+            "❌ Não foi possível confirmar o cancelamento no banco de dados.",
+            parse_mode=None
+        )
+
+        return False
+
+    # --------------------------------------------------------
+    # CANCELAMENTO CONFIRMADO NO BANCO DE DADOS
+    # A partir daqui, o resultado definitivo é sucesso.
+    # Falhas nas etapas seguintes não desfazem o cancelamento.
+    # --------------------------------------------------------
+
+    conversation_id = cancelamento["conversation_id"]
+
+    try:
+
+        conversa_cliente = obter_dados_conversa(
+            conversation_id
+        )
+
+    except Exception as erro:
+
+        print(
+            f"ERRO AO RECUPERAR CONVERSA DA OPERAÇÃO "
+            f"{operation_id}: {erro}"
+        )
+
+        conversa_cliente = None
+
+    if conversa_cliente:
+
+        chat_cliente = conversa_cliente["chat_id"]
+
+        try:
 
             atualizar_status_conversa(
-                operacao["conversation_id"],
+                conversation_id,
                 "bot"
             )
 
+        except Exception as erro:
+
+            print(
+                f"ERRO AO ATUALIZAR STATUS DA CONVERSA "
+                f"DA OPERAÇÃO {operation_id}: {erro}"
+            )
+
+        try:
+
             atualizar_fluxo_cotacao(
-                operacao["conversation_id"],
+                conversation_id,
                 False
             )
 
-            clientes.pop(chat_cliente, None)
+        except Exception as erro:
 
-            enviar_mensagem(
+            print(
+                f"ERRO AO DESATIVAR FLUXO DE COTAÇÃO "
+                f"DA OPERAÇÃO {operation_id}: {erro}"
+            )
+
+        clientes.pop(chat_cliente, None)
+
+        try:
+
+            resultado_cliente = enviar_mensagem(
                 chat_cliente,
                 "⚠️ Tu operación ha sido cancelada.\n\n"
                 "Si tienes alguna duda, puedes comunicarte "
@@ -5969,41 +6032,54 @@ def processar_comando_cancelar_operacao(
                 parse_mode=None
             )
 
-        enviar_mensagem(
+            if not resultado_cliente:
+
+                print(
+                    f"AVISO: NÃO FOI POSSÍVEL NOTIFICAR O CLIENTE "
+                    f"DA OPERAÇÃO {operation_id}."
+                )
+
+        except Exception as erro:
+
+            print(
+                f"ERRO AO NOTIFICAR CLIENTE DA OPERAÇÃO "
+                f"{operation_id}: {erro}"
+            )
+
+    else:
+
+        print(
+            f"AVISO: CONVERSA NÃO LOCALIZADA APÓS O CANCELAMENTO "
+            f"DA OPERAÇÃO {operation_id}."
+        )
+
+    try:
+
+        resultado_admin = enviar_mensagem(
             chat_id,
             "✅ OPERAÇÃO CANCELADA\n\n"
             f"Operação: {operation_id}\n"
             f"Motivo: {motivo}\n\n"
             "O histórico e os registros relacionados foram preservados.",
             parse_mode=None
-    )
-        
-        return True
-        
-    except ValueError as erro:
-
-        enviar_mensagem(
-            chat_id,
-            f"⚠️ Não foi possível cancelar a operação: {erro}",
-            parse_mode=None
         )
-        
-        return False
-        
+
+        if not resultado_admin:
+
+            print(
+                f"AVISO: NÃO FOI POSSÍVEL ENVIAR A CONFIRMAÇÃO "
+                f"AO ADMINISTRADOR DA OPERAÇÃO {operation_id}."
+            )
+
     except Exception as erro:
 
         print(
-            f"ERRO AO CANCELAR OPERAÇÃO {operation_id}: {erro}"
+            f"ERRO AO NOTIFICAR ADMINISTRADOR SOBRE "
+            f"O CANCELAMENTO DA OPERAÇÃO {operation_id}: {erro}"
         )
 
-        enviar_mensagem(
-            chat_id,
-            "❌ Ocorreu um erro ao cancelar a operação.",
-            parse_mode=None
-)
-        
-        return False
-        
+    return True
+       
 
 def processar_comando_classificacao(chat_id, texto):
 
