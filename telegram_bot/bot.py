@@ -3093,6 +3093,21 @@ def processar_callback_admin(callback_query):
 
         enviar_painel_administrativo(chat_id)
 
+    elif callback_data == "admin:estatisticas":
+
+        enviar_estatisticas_financeiras(chat_id)
+
+    elif callback_data and callback_data.startswith(
+        "admin:estatisticas_periodo:"
+    ):
+
+        periodo = callback_data.split(":")[-1]
+
+        enviar_detalhamento_estatistica(
+            chat_id,
+            periodo
+        )
+
     elif callback_data == "admin:operacoes":
 
         processar_comando_operacoes_pendentes(chat_id)
